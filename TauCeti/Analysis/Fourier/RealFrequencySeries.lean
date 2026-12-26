@@ -170,22 +170,12 @@ private theorem expPartialSum_eq (a : ℝ) (N : ℕ) (x : ℝ) :
 /-- Reflecting the variable reflects the frequency. -/
 private theorem expPartialSum_neg_right (a : ℝ) (N : ℕ) (x : ℝ) :
     expPartialSum a N (-x) = expPartialSum (-a) N x := by
-  rw [expPartialSum_def, expPartialSum_def]
-  refine Finset.sum_nbij' (fun n ↦ -n) (fun n ↦ -n) ?_ ?_ ?_ ?_ fun n _ ↦ ?_
-  · simp; omega
-  · simp; omega
-  · simp
-  · simp
-  · rw [← Real.sinc_neg]
-    push_cast
-    ring_nf
-
-private theorem expPartialSum_periodic (a : ℝ) (N : ℕ) :
-    Function.Periodic (expPartialSum a N) (2 * π) := fun x ↦ by
-  rw [expPartialSum_def, expPartialSum_def]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [show (n : ℂ) * ((x + 2 * π : ℝ) : ℂ) * I = n * x * I + n * (2 * π * I) by push_cast; ring,
-    exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+  rw [expPartialSum, fourierPoly_neg_right, expPartialSum]
+  congr 1
+  funext n
+  rw [← Real.sinc_neg]
+  push_cast
+  ring_nf
 
 private theorem tendsto_expPartialSum_zero (a : ℝ) :
     Tendsto (fun N ↦ expPartialSum a N 0) atTop (𝓝 1) := by
@@ -226,7 +216,8 @@ theorem exists_norm_sum_sinc_mul_cexp_le (a : ℝ) :
   obtain ⟨C₁, hC₁⟩ := exists_norm_expPartialSum_le_of_nonneg a
   obtain ⟨C₂, hC₂⟩ := exists_norm_expPartialSum_le_of_nonneg (-a)
   refine ⟨max C₁ C₂, fun N x ↦ ?_⟩
-  obtain ⟨y, hy, hxy⟩ := (expPartialSum_periodic a N).exists_mem_Ico Real.two_pi_pos x (-π)
+  have hper : Function.Periodic (expPartialSum a N) (2 * π) := fourierPoly_periodic N _
+  obtain ⟨y, hy, hxy⟩ := hper.exists_mem_Ico Real.two_pi_pos x (-π)
   rw [← expPartialSum_def, hxy]
   rcases le_total 0 y with h | h
   · exact (hC₁ N y ⟨h, by linarith [hy.2]⟩).trans (le_max_left _ _)
