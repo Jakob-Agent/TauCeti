@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.Span.Basic
@@ -35,7 +36,8 @@ modules with semilinear endomorphisms, étale or not.
 The matrix of an étale `Φ` in a basis of `M` is invertible, so the existence of the basis is Lang's
 theorem for `GLₙ(O)` (`TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul`). For the lifting,
 `O` is Noetherian, so the kernel `K` of the surjection is again finite and complete, and `Φ - 1` is
-surjective on `K` (`LinearMap.surjective_sub_id_of_residue_eq_pow`).
+surjective on `K` (`LinearMap.surjective_sub_id_of_residue_eq_pow`). So a preimage of a fixed vector
+can be corrected by an element of `K` (`AddMonoidHom.exists_fixed_lift_of_surjective_sub_id`).
 
 ## Main results
 
@@ -107,14 +109,10 @@ theorem exists_isFixedPt_apply_eq_of_residue_eq_pow [AddCommGroup N] [Module O N
     inferInstanceAs (IsNoetherianRing (ResidueField O))
   have : IsNoetherianRing O := Ideal.isNoetherianRing_of_isAdicComplete _ h𝔪
   have : IsAdicComplete (maximalIdeal O) (ker g) := .of_finite _ _
-  -- correct a preimage of `y` by an element of the kernel
-  obtain ⟨x, rfl⟩ := hg y
+  -- `Φ - 1` is surjective on the kernel, so a preimage of `y` can be corrected by an element of it
   have hK : ker g ≤ (ker g).comap Φ := fun z hz ↦ by simp [hΦΨ, mem_ker.1 hz]
-  obtain ⟨z, hz⟩ := surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ (Φ.restrict hK)
-    ⟨Φ x - x, by simp [hΦΨ, hy.eq]⟩
-  have hz' : Φ z - z = Φ x - x := by simpa using congrArg Subtype.val hz
-  refine ⟨x - z, ?_, by simp⟩
-  rw [IsFixedPt, map_sub, sub_eq_sub_iff_sub_eq_sub]
-  exact hz'.symm
+  exact g.toAddMonoidHom.exists_fixed_lift_of_surjective_sub_id (ker g).subtype.toAddMonoidHom
+    g.exact_subtype_ker_map (Φ.restrict hK).toAddMonoidHom Φ.toAddMonoidHom Ψ.toAddMonoidHom hΦΨ
+    (fun _ ↦ rfl) (surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ (Φ.restrict hK)) (hg y) hy
 
 end LinearMap

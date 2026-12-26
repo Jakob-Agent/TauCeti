@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.WittVector.KisinMap
+import TauCeti.Algebra.Polynomial.Degree.Map
 
 /-!
 # The Kisin map on Eisenstein polynomials
@@ -49,14 +50,9 @@ theorem coeff_zero_map_kisinMap {k C : Type*} [CommRing k] [CharP k p] [CommRing
       i (σ (E.leadingCoeff.coeff 0)) * i ϖ ^ E.natDegree := by
   have hred : E.map (_root_.WittVector.constantCoeff : _root_.WittVector p k →+* k) =
       Polynomial.C (E.leadingCoeff.coeff 0) * Polynomial.X ^ E.natDegree := by
-    ext n
-    rw [Polynomial.coeff_map, Polynomial.coeff_C_mul_X_pow]
-    split_ifs with hn
-    · rw [hn, Polynomial.coeff_natDegree, _root_.WittVector.constantCoeff_apply]
-    · rcases lt_or_gt_of_ne hn with hn | hn
-      · obtain ⟨a, ha⟩ := mem_span_singleton.mp (hE.mem hn)
-        rw [ha, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]
-      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt hn, map_zero]
+    refine Polynomial.map_eq_C_mul_X_pow_of_map_coeff_eq_zero fun n hn ↦ ?_
+    obtain ⟨a, ha⟩ := mem_span_singleton.mp (hE.mem hn)
+    rw [ha, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]
   have hcomp : (_root_.WittVector.constantCoeff : _root_.WittVector p R →+* R).comp
       (_root_.WittVector.map σ) = σ.comp _root_.WittVector.constantCoeff :=
     RingHom.ext fun a ↦ _root_.WittVector.map_coeff σ a 0

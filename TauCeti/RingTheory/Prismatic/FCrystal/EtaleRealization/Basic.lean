@@ -102,6 +102,11 @@ def etaleRealization : OverPrism φ L ⥤ ModuleCat.{u} ℤ_[p] :=
 def etaleRealizationι (M : OverPrism φ L) :
     (etaleRealization g hg).obj M →ₛₗ[padicConstants p k]
       (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier :=
+  -- The body has codomain `((etaleModule g hg).obj M).carrier`. This is `W(k) ⊗_A M` by unfolding
+  -- the exposed definitions `etaleModule`, `baseChange` and `toFrobeniusModuleCat`; the equality of
+  -- types is `etaleModule_obj_carrier`. The declarations below are stated for `W(k) ⊗_A M` and
+  -- proved by results on the Frobenius module `(etaleModule g hg).obj M`, through the same
+  -- unfolding.
   ((etaleModule g hg).obj M).fixedVectorsι (padicConstants p k) frobenius_padicConstants
 
 theorem etaleRealizationι_injective (M : OverPrism φ L) :
@@ -209,14 +214,17 @@ theorem finrank_etaleRealization [Module.Free A M.carrier] :
   refine (FrobeniusModuleCat.finrank_fixedVectors (maximalIdeal _).fg_of_isNoetherianRing
     one_ne_zero residue_frobenius_pow_one ((etaleModule g hg).obj M) _ padicConstants_injective
     mem_range_of_frobenius_eq).trans ?_
-  -- `W(k) ⊗_A M` is the tensor product for this algebra structure, by definition of
-  -- `ModuleCat.extendScalars`.
+  -- The carrier of `(etaleModule g hg).obj M` is `W(k) ⊗_A M` by the unfolding explained at
+  -- `etaleRealizationι`, and this is the tensor product for the algebra structure above, by
+  -- definition of `ModuleCat.extendScalars`.
   exact Module.finrank_baseChange (R := WittVector p k) (S := A) (M' := M.carrier)
 
 /-- **The comparison isomorphism** `W(k) ⊗_{ℤ_[p]} T(M) ≅ W(k) ⊗_A M`, `w ⊗ x ↦ w • x`. -/
 def etaleRealizationComparison :
     (ModuleCat.extendScalars.{0, u, u} (padicConstants p k)).obj ((etaleRealization g hg).obj M) ≅
       (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier :=
+  -- The target of `fixedVectorsComparison` is the carrier of `(etaleModule g hg).obj M`, which is
+  -- `W(k) ⊗_A M` by the unfolding explained at `etaleRealizationι`.
   @asIso _ _ _ _ (((etaleModule g hg).obj M).fixedVectorsComparison (padicConstants p k)
       frobenius_padicConstants)
     (FrobeniusModuleCat.isIso_fixedVectorsComparison_of_residue_eq_pow

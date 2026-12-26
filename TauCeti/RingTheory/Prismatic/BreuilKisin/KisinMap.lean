@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Prismatic.BreuilKisin.Basic
 public import TauCeti.RingTheory.WittVector.Action
 public import TauCeti.RingTheory.WittVector.KisinMap.Eisenstein
+import TauCeti.RingTheory.WittVector.KisinMap.Action
 
 /-!
 # The Kisin map on `𝔖[1/E]`
@@ -50,7 +51,7 @@ open scoped PowerSeries
 
 namespace TauCeti.BreuilKisin
 
-open TauCeti.WittVector (kisinMap isUnit_map_kisinMap)
+open TauCeti.WittVector (kisinMap isUnit_map_kisinMap smul_kisinMap)
 
 variable {p : ℕ} [hp : Fact p.Prime] {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
   {E : Polynomial (WittVector p k)}
@@ -95,22 +96,13 @@ and the image of `k` in `R` fix the image of `𝔖[1/E]` in `W(C)`. -/
 theorem smul_awayKisinMap (hi : ∀ (γ : G) (r : R), i (γ • r) = γ • i r)
     (hσ : ∀ (γ : G) (a : k), γ • σ a = σ a) (hγϖ : ∀ γ : G, γ • ϖ = ϖ) (γ : G) (s : L) :
     γ • awayKisinMap σ ϖ i hE hϖ s = awayKisinMap σ ϖ i hE hϖ s := by
-  have hk : (MulSemiringAction.toRingHom G (WittVector p R) γ).comp (kisinMap p σ ϖ) =
-      kisinMap p σ ϖ := by
-    refine WittVector.eq_kisinMap σ ϖ (RingHom.ext fun a ↦ ?_) ?_
-    · simp only [RingHom.comp_apply, WittVector.kisinMap_C, MulSemiringAction.toRingHom_apply]
-      ext n
-      rw [WittVector.coeff_smul, WittVector.map_coeff, hσ]
-    · rw [RingHom.comp_apply, WittVector.kisinMap_X, MulSemiringAction.toRingHom_apply,
-        WittVector.smul_teichmuller, hγϖ]
   have h : (MulSemiringAction.toRingHom G (WittVector p C) γ).comp (awayKisinMap σ ϖ i hE hϖ) =
       awayKisinMap (L := L) σ ϖ i hE hϖ := by
     refine IsLocalization.ringHom_ext (Submonoid.powers (E : (WittVector p k)⟦X⟧)) ?_
     rw [RingHom.comp_assoc, awayKisinMap_comp_algebraMap]
     refine RingHom.ext fun f ↦ ?_
     rw [RingHom.comp_apply, RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
-      ← WittVector.map_smul_of_map_smul hi]
-    exact congrArg (WittVector.map i) (RingHom.congr_fun hk f)
+      ← WittVector.map_smul_of_map_smul hi, smul_kisinMap σ ϖ (hσ γ) (hγϖ γ)]
   exact RingHom.congr_fun h s
 
 end TauCeti.BreuilKisin
