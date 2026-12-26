@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Error
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Coefficient
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!

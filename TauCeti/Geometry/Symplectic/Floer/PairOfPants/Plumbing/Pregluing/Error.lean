@@ -63,7 +63,7 @@ The proof reads `F_R(w_R)` in the band coordinates of the end `q`
 The end `q` of the receiving pair of pants is a Floer cylinder in its positive end chart
 (`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero_of_le`), and the output end of
 the inserted pair of pants in its end chart `φ_∞`
-(`TauCeti.SymplecticForm.floerOperator_comp_endChart_eq_zero`).
+(`TauCeti.SymplecticForm.floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max`).
 
 ## References
 
@@ -85,29 +85,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {q : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {x : ℝ → V} {u u' : ℝ × ℝ → V}
-
-/-- The output end of the inserted pair of pants is a Floer cylinder up to the height `-max T 2`:
-`u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`. -/
-theorem floerOperator_comp_endChart_inf_eq_zero_of_le_neg_max (ω : SymplecticForm V)
-    (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Ha inf)))
-    {Ja : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
-    (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
-    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
-    (hu'F : ∀ z ∈ thricePuncturedSphereReal,
-      ω.floerOperator (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u' z = 0)
-    {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ -max T 2) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ Ha inf p.2) (u' ∘ endChart inf) ζ = 0 := by
-  have h2 : 2 ≤ inf.endSign * ζ.1 := by rw [endSign_inf]; linarith [le_max_right T 2]
-  have hS : endChart inf ζ ∈ thricePuncturedSphereReal :=
-    endChart_mem_thricePuncturedSphereReal (by linarith)
-  exact floerOperator_comp_endChart_eq_zero ω hHa hHs h2
-    (hJae ζ (by linarith [le_max_left T 2]))
-    ((hu'.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).differentiableAt one_ne_zero)
-    (hu'F _ hS)
 
 /-- **On the neck the plumbed Floer operator is the scaled end error.** At a point `ζ` of the neck
 `max T 2 ≤ s ≤ 2R - 2` of the end `q`, off `ψ(1)`, the plumbed data are the cylindrical end data
