@@ -195,8 +195,8 @@ noncomputable def ofSubsingleton : FiberFunctor k C R :=
     linear := ⟨fun _ _ ↦ (ModuleCat.isZero_of_subsingleton_ring _).eq_of_tgt _ _⟩
     preservesFiniteLimits := ⟨fun _ _ _ ↦ F.preservesLimitsOfShape_of_isZero (h F) _⟩
     preservesFiniteColimits := ⟨fun _ _ _ ↦ F.preservesColimitsOfShape_of_isZero (h F) _⟩
-    finite _ := inferInstanceAs (Module.Finite R R)
-    projective _ := inferInstanceAs (Module.Projective R R) }
+    finite _ := ModuleCat.finite_tensorUnit R
+    projective _ := ModuleCat.projective_tensorUnit R }
 
 -- Fiber functors over the zero ring are not faithful, unless the unit of `C` is a zero object.
 example (ω : FiberFunctor k C R) (h : 𝟙 (𝟙_ C) ≠ 0) : ¬ω.toFunctor.Faithful := fun _ ↦
