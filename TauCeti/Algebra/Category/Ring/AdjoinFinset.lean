@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Subalgebra.AdjoinFinset
 public import TauCeti.Algebra.Category.Ring.DirectedUnion
+public import TauCeti.RingTheory.Adjoin.Finset
 
 /-!
 # A ring as the filtered colimit of its finitely generated subalgebras

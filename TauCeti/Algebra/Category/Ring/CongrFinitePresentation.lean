@@ -11,10 +11,10 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.RingTheory.FinitePresentation.Congruence
 
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.Algebra.Subalgebra.AdjoinFinset
 import TauCeti.Algebra.Category.Ring.Colimits
 import TauCeti.Algebra.Category.Ring.DirectedUnion
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.RingTheory.Adjoin.Finset
 
 /-!
 # Finitely presentable algebras over commutative semirings
