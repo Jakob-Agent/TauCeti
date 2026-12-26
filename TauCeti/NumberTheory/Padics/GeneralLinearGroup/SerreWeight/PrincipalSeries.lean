@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
-import TauCeti.FieldTheory.Finite.ChevalleyWarning
+import TauCeti.FieldTheory.Finite.ChevalleyWarning.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RingTheory.MvPolynomial.Finrank
@@ -45,8 +45,8 @@ how an irreducible representation is recognised as a quotient of the principal s
 
 ## Main results
 
-* `TauCeti.finrank_homogeneousFunctions_le`: the homogeneous functions of degree `n` have dimension
-  at most `ℓ + 1`.
+* `TauCeti.finrank_homogeneousFunctions`: for `0 < n`, the homogeneous functions of degree `n` have
+  dimension `ℓ + 1`. `TauCeti.finrank_homogeneousFunctions_le` is the upper bound, for every `n`.
 * `TauCeti.homogeneousFunctionsLift_ne_zero`: a criterion for a map out of them to be nonzero.
 * `TauCeti.serreWeightToHomogeneousFunctions_injective`,
   `TauCeti.range_serreWeightToHomogeneousFunctions`,
@@ -113,23 +113,53 @@ theorem coe_homogeneousFunctionsRep_apply {n : ℕ} {m : ℤ} (g : GL (Fin 2) �
             ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ))ᵀ *ᵥ x) :=
   (rfl)
 
+variable (ℓ k) in
+/-- The values of a homogeneous function at `(0, 1)` and at the points `(1, t)`, one on each line of
+`𝔽_ℓ²`. -/
+private def homogeneousFunctionsLineValues (n : ℕ) :
+    homogeneousFunctions ℓ k n →ₗ[k] (Option (ZMod ℓ) → k) :=
+  LinearMap.pi fun o ↦ (LinearMap.proj (o.elim ![0, 1] fun t ↦ ![1, t])).comp
+    (homogeneousFunctions ℓ k n).subtype
+
+private theorem homogeneousFunctionsLineValues_injective (n : ℕ) :
+    Function.Injective (homogeneousFunctionsLineValues ℓ k n) := by
+  refine (injective_iff_map_eq_zero _).mpr fun f hf ↦ Subtype.ext (funext fun x ↦ ?_)
+  have h0 : (f : (Fin 2 → ZMod ℓ) → k) ![0, 1] = 0 := congrFun hf none
+  have h1 (t : ZMod ℓ) : (f : (Fin 2 → ZMod ℓ) → k) ![1, t] = 0 := congrFun hf (some t)
+  by_cases hx : x 0 = 0
+  · have : x = x 1 • ![0, 1] := by ext i; fin_cases i <;> simp [hx]
+    rw [this, f.property, h0, mul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
+  · have : x = x 0 • ![1, (x 0)⁻¹ * x 1] := by ext i; fin_cases i <;> simp [hx]
+    rw [this, f.property, h1, mul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
+
+private theorem homogeneousFunctionsLineValues_surjective {n : ℕ} (hn : 0 < n) :
+    Function.Surjective (homogeneousFunctionsLineValues ℓ k n) := by
+  intro c
+  -- Extend the prescribed values along each line by homogeneity.
+  refine ⟨⟨fun x ↦ if x 0 = 0 then ZMod.castHom dvd_rfl k (x 1) ^ n * c none
+    else ZMod.castHom dvd_rfl k (x 0) ^ n * c (some ((x 0)⁻¹ * x 1)), fun a x ↦ ?_⟩, ?_⟩
+  · rcases eq_or_ne a 0 with rfl | ha
+    · simp [hn.ne']
+    · by_cases hx : x 0 = 0 <;> simp [hx, ha, mul_pow, mul_assoc]
+  · funext o
+    cases o <;> simp [homogeneousFunctionsLineValues]
+
 /-- **The homogeneous functions of degree `n` have dimension at most `ℓ + 1`**: they are determined
-by their values at `(0, 1)` and at the points `(1, t)`, one on each line of `𝔽_ℓ²`. -/
+by their values at `(0, 1)` and at the points `(1, t)`, one on each line of `𝔽_ℓ²`. For `0 < n` this
+is an equality (`TauCeti.finrank_homogeneousFunctions`). -/
 theorem finrank_homogeneousFunctions_le (n : ℕ) :
     Module.finrank k (homogeneousFunctions ℓ k n) ≤ ℓ + 1 := by
-  let T : homogeneousFunctions ℓ k n →ₗ[k] (Option (ZMod ℓ) → k) :=
-    LinearMap.pi fun o ↦ (LinearMap.proj (o.elim ![0, 1] fun t ↦ ![1, t])).comp
-      (homogeneousFunctions ℓ k n).subtype
-  have hT : Function.Injective T := by
-    refine (injective_iff_map_eq_zero T).mpr fun f hf ↦ Subtype.ext (funext fun x ↦ ?_)
-    have h0 : (f : (Fin 2 → ZMod ℓ) → k) ![0, 1] = 0 := congrFun hf none
-    have h1 (t : ZMod ℓ) : (f : (Fin 2 → ZMod ℓ) → k) ![1, t] = 0 := congrFun hf (some t)
-    by_cases hx : x 0 = 0
-    · have : x = x 1 • ![0, 1] := by ext i; fin_cases i <;> simp [hx]
-      rw [this, f.property, h0, mul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
-    · have : x = x 0 • ![1, (x 0)⁻¹ * x 1] := by ext i; fin_cases i <;> simp [hx]
-      rw [this, f.property, h1, mul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
-  simpa using LinearMap.finrank_le_finrank_of_injective hT
+  simpa using LinearMap.finrank_le_finrank_of_injective
+    (homogeneousFunctionsLineValues_injective (ℓ := ℓ) (k := k) n)
+
+/-- **For `0 < n` the homogeneous functions of degree `n` have dimension `ℓ + 1`**, the number of
+lines of `𝔽_ℓ²`: the value at one nonzero point of each line can be prescribed freely. For `n = 0`
+they are the constants, of dimension `1`. -/
+theorem finrank_homogeneousFunctions {n : ℕ} (hn : 0 < n) :
+    Module.finrank k (homogeneousFunctions ℓ k n) = ℓ + 1 := by
+  simpa using (LinearEquiv.ofBijective (homogeneousFunctionsLineValues ℓ k n)
+    ⟨homogeneousFunctionsLineValues_injective n,
+      homogeneousFunctionsLineValues_surjective hn⟩).finrank_eq
 
 variable {V : Type*} [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin 2) ℤ_[ℓ]) V}
 

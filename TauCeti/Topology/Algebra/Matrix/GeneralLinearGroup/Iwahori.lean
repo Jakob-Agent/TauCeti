@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.B
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -25,7 +26,7 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 Let `m` be a finite linearly ordered index type. Over a topological ring `R` with an open ideal `I`,
 the subgroups of `GL_m(R)` of matrices which are upper triangular, or upper unitriangular, modulo
-`I` are open, and the first is compact when `GL_m(R)` is. For a local ring `R` whose maximal ideal
+`I` are open, and they are compact when `GL_m(R)` is. For a local ring `R` whose maximal ideal
 is open, such as `ℤ_[p]`, these are the Iwahori subgroup `TauCeti.iwahori m R` and the pro-`p`
 Iwahori subgroup `TauCeti.iwahoriOne m R`:
 
@@ -33,7 +34,8 @@ Iwahori subgroup `TauCeti.iwahoriOne m R`:
   the upper-unitriangular congruence subgroup, and of `iwahoriOne m R`.
 * `TauCeti.isOpen_upperTriangularCongruenceSubgroup`, `TauCeti.isOpen_iwahori`: openness of the
   upper-triangular congruence subgroup, and of `iwahori m R`.
-* `TauCeti.isCompact_upperTriangularCongruenceSubgroup`, `TauCeti.isCompact_iwahori`: their
+* `TauCeti.isCompact_upperUnitriangularCongruenceSubgroup`, `TauCeti.isCompact_iwahoriOne`,
+  `TauCeti.isCompact_upperTriangularCongruenceSubgroup`, `TauCeti.isCompact_iwahori`: their
   compactness when `GL_m(R)` is compact.
 
 Now let `K` be a valued field with valuation `v : Valuation K Γ₀` and valuation subring `𝒪`. This
@@ -73,18 +75,10 @@ variable {m : Type*} [Fintype m] [LinearOrder m] {R : Type*} [CommRing R] [Topol
 /-- The matrices which are upper unitriangular modulo an open ideal `I` of a topological ring `R`
 form an open subgroup of `GL_m(R)`. -/
 theorem isOpen_upperUnitriangularCongruenceSubgroup (hI : IsOpen (I : Set R)) :
-    IsOpen (upperUnitriangularCongruenceSubgroup m I : Set (GL m R)) := by
-  have hentry (i j : m) : Continuous fun g : GL m R ↦ (g : Matrix m m R) i j :=
-    Units.continuous_val.matrix_elem i j
-  have : (upperUnitriangularCongruenceSubgroup m I : Set (GL m R)) =
-      (⋂ i, ⋂ j, ⋂ _ : j < i, (fun g : GL m R ↦ (g : Matrix m m R) i j) ⁻¹' I) ∩
-        ⋂ i, (fun g : GL m R ↦ (g : Matrix m m R) i i - 1) ⁻¹' I := by
-    ext g
-    simp
-  rw [this]
-  exact (isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
-    isOpen_iInter_of_finite fun _ ↦ hI.preimage (hentry i j)).inter
-      (isOpen_iInter_of_finite fun i ↦ hI.preimage ((hentry i i).sub continuous_const))
+    IsOpen (upperUnitriangularCongruenceSubgroup m I : Set (GL m R)) :=
+  -- The subgroup contains the kernel of reduction modulo `I`, which is open.
+  Subgroup.isOpen_mono (fun g hg ↦ map_mem_upperUnitriangularGroup_iff.mp
+    (by rw [MonoidHom.mem_ker.mp hg]; exact one_mem _)) hI.generalLinearGroup_ker_map_quotientMk
 
 /-- The matrices which are upper triangular modulo an open ideal `I` of a topological ring `R` form
 an open subgroup of `GL_m(R)`. -/
@@ -92,6 +86,13 @@ theorem isOpen_upperTriangularCongruenceSubgroup (hI : IsOpen (I : Set R)) :
     IsOpen (upperTriangularCongruenceSubgroup m I : Set (GL m R)) :=
   Subgroup.isOpen_mono upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup
     (isOpen_upperUnitriangularCongruenceSubgroup hI)
+
+/-- When `GL_m(R)` is compact, so is its subgroup of the matrices which are upper unitriangular
+modulo an open ideal `I`. -/
+theorem isCompact_upperUnitriangularCongruenceSubgroup [CompactSpace (GL m R)]
+    (hI : IsOpen (I : Set R)) :
+    IsCompact (upperUnitriangularCongruenceSubgroup m I : Set (GL m R)) :=
+  (Subgroup.isClosed_of_isOpen _ (isOpen_upperUnitriangularCongruenceSubgroup hI)).isCompact
 
 /-- When `GL_m(R)` is compact, so is its subgroup of the matrices which are upper triangular modulo
 an open ideal `I`. -/
@@ -112,6 +113,13 @@ theorem isOpen_iwahoriOne (hR : IsOpen (IsLocalRing.maximalIdeal R : Set R)) :
 theorem isOpen_iwahori (hR : IsOpen (IsLocalRing.maximalIdeal R : Set R)) :
     IsOpen (iwahori m R : Set (GL m R)) :=
   isOpen_upperTriangularCongruenceSubgroup hR
+
+/-- Over a local ring with open maximal ideal, the pro-`p` Iwahori subgroup is compact when
+`GL_m(R)` is, for instance over the ring of integers of a nonarchimedean local field. -/
+theorem isCompact_iwahoriOne [CompactSpace (GL m R)]
+    (hR : IsOpen (IsLocalRing.maximalIdeal R : Set R)) :
+    IsCompact (iwahoriOne m R : Set (GL m R)) :=
+  isCompact_upperUnitriangularCongruenceSubgroup hR
 
 /-- Over a local ring with open maximal ideal, the Iwahori subgroup is compact when `GL_m(R)` is,
 for instance over the ring of integers of a nonarchimedean local field. -/

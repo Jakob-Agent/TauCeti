@@ -148,11 +148,10 @@ private theorem apply_eq_one_of_mem_iwahoriOne {V : Type*} [AddCommGroup V] [Mod
     (g : iwahori (Fin 2) ℤ_[ℓ]) (hg : (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ]) :
     ρ g = 1 := by
   have hopen := isOpen_maximalIdeal ℤ_[ℓ]
-  have : CompactSpace (iwahori (Fin 2) ℤ_[ℓ]) :=
-    isCompact_iff_compactSpace.mp (isCompact_iwahori hopen)
   have : CompactSpace ((iwahoriOne (Fin 2) ℤ_[ℓ]).subgroupOf (iwahori (Fin 2) ℤ_[ℓ])) :=
-    isCompact_iff_compactSpace.mp (Subgroup.isClosed_of_isOpen _
-      ((isOpen_iwahoriOne hopen).preimage continuous_subtypeVal)).isCompact
+    isCompact_iff_compactSpace.mp <| (Topology.IsInducing.subtypeVal.isCompact_preimage_iff
+      (Subtype.range_coe.symm ▸ SetLike.coe_subset_coe.mpr iwahoriOne_le_iwahori)).mpr
+        (isCompact_iwahoriOne hopen)
   exact hρ.apply_eq_one_of_isProP _ ((Subgroup.isProP_subgroupOf_iff iwahoriOne_le_iwahori).mpr
     (isProP_iwahoriOne (isAdic_maximalIdeal ℤ_[ℓ]) ℓ)) (Subgroup.mem_subgroupOf.mpr hg)
 
