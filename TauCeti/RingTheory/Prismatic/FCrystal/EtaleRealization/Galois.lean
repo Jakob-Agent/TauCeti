@@ -77,6 +77,9 @@ theorem smulLeft_etaleModule_frobenius {B : Type u} [CommRing B] [MulSemiringAct
         (((etaleModule g hg).obj M).frobenius x) =
       ((etaleModule g hg).obj M).frobenius
         (smulLeft (fun γ a ↦ hG γ (algebraMap A L a)) γ M.carrier x) := by
+  -- The carrier of `(etaleModule g hg).obj M` is `B ⊗_A M` only by unfolding `etaleModule`. Here
+  -- `F` restates the Frobenius as a map of `B ⊗_A M`, so that it composes with `S` and the rewrites
+  -- below apply; `hF` and the last step use the same unfolding.
   let F : (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier →ₛₗ[ψ]
       (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier :=
     ((etaleModule g hg).obj M).frobenius
@@ -142,6 +145,7 @@ theorem isIntertwiningMap_etaleRealization_map {M N : OverPrism φ L} (α : M �
     (etaleRealizationRep g hg hG M).IsIntertwiningMap (etaleRealizationRep g hg hG N)
       ((etaleRealization g hg).map α).hom where
   isIntertwining γ x := etaleRealizationι_injective g hg N <| by
+    -- As in `etaleRealizationRep`, the carriers agree only by unfolding `etaleModule`.
     refine (etaleRealizationι_map g hg α _).trans ?_
     rw [etaleRealizationι_etaleRealizationRep, etaleRealizationι_etaleRealizationRep]
     exact (smulLeft_map (fun γ a ↦ hG γ (algebraMap A L a)) γ α.hom.hom _).symm.trans

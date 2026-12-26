@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.BreuilKisin.Basic
+public import TauCeti.RingTheory.Prismatic.BreuilKisin.KisinMap
 public import TauCeti.RingTheory.Prismatic.FCrystal.EtaleRealization.Galois
-public import TauCeti.RingTheory.WittVector.KisinMap.Eisenstein
 
 /-!
 # The étale realisation of Breuil–Kisin modules
@@ -22,9 +21,10 @@ for the `ϖ`-adic filtration of some `ϖ ∈ R`, for `σ : k →+* R`, and for a
 `𝔖 → W(R) → W(C)`, `∑ aₙ uⁿ ↦ ∑ W(σ)(aₙ) [ϖ] ^ n`
 
 sends `E` to a unit (`TauCeti.WittVector.isUnit_map_kisinMap`). So it extends to `𝔖[1/E]`
-(`TauCeti.BreuilKisin.awayKisinMap`). The extension is compatible with the Frobenii, and it is fixed
-by every endomorphism of `W(C)` coming from a compatible action on `R` and `C` that fixes `ϖ` and
-the image of `k`. When `C` is algebraically closed, the étale realisation
+(`TauCeti.BreuilKisin.awayKisinMap`). The extension is compatible with the Frobenii
+(`TauCeti.BreuilKisin.awayKisinMap_comp_frobenius`), and it is fixed by every endomorphism of `W(C)`
+coming from a compatible action on `R` and `C` that fixes `ϖ` and the image of `k`
+(`TauCeti.BreuilKisin.smul_awayKisinMap`). When `C` is algebraically closed, the étale realisation
 `T(M) = (W(C) ⊗_𝔖 M)^{φ = 1}` of a Breuil–Kisin module `M` is therefore a finite free
 `ℤ_[p]`-module of the rank of `M`, with an action of any such group and an equivariant isomorphism
 `W(C) ⊗_{ℤ_[p]} T(M) ≅ W(C) ⊗_𝔖 M`.
@@ -36,16 +36,8 @@ completion of an algebraic closure of `K`, `ϖ = π♭` is a compatible system o
 
 ## Main definitions
 
-* `TauCeti.BreuilKisin.awayKisinMap`: the map `𝔖[1/E] →+* W(C)`, `u ↦ [ϖ]`.
 * `TauCeti.BreuilKisin.etaleRealization`: the étale realisation of Breuil–Kisin modules.
 * `TauCeti.BreuilKisin.etaleRealizationRep`: its Galois action.
-
-## Main results
-
-* `TauCeti.BreuilKisin.awayKisinMap_comp_frobenius`: `awayKisinMap` is compatible with the
-  Frobenii on `𝔖`.
-* `TauCeti.BreuilKisin.smul_awayKisinMap`: it is fixed by compatible actions on `R` and `C`, that
-  is, actions for which `i` is equivariant, which fix `ϖ` and the image of `k`.
 
 The rank, the comparison isomorphism, exactness and equivariance are the general results on
 `TauCeti.Prismatic.FCrystal.OverPrism.etaleRealization` and
@@ -70,7 +62,6 @@ universe u
 
 namespace TauCeti.BreuilKisin
 
-open TauCeti.WittVector (kisinMap isUnit_map_kisinMap)
 open TauCeti.Prismatic.FCrystal
 
 variable {p : ℕ} [hp : Fact p.Prime] {k : Type u} [Field k] [CharP k p] [PerfectRing k p]
@@ -82,33 +73,6 @@ variable {L : Type u} [CommRing L] [Algebra (WittVector p k)⟦X⟧ L]
   [IsLocalization.Away (E : (WittVector p k)⟦X⟧) L]
   (hE : E.IsEisensteinAt (span {(p : WittVector p k)})) (hϖ : i ϖ ≠ 0)
 
-/-- The extension `𝔖[1/E] →+* W(C)` of the Kisin map `𝔖 → W(R) → W(C)`, `u ↦ [ϖ]`, for a
-field `C` in which `ϖ` is nonzero. -/
-def awayKisinMap : L →+* WittVector p C :=
-  IsLocalization.Away.lift (E : (WittVector p k)⟦X⟧) (isUnit_map_kisinMap σ ϖ i hE hϖ)
-
-@[simp]
-theorem awayKisinMap_comp_algebraMap :
-    (awayKisinMap (L := L) σ ϖ i hE hϖ).comp (algebraMap _ L) =
-      (WittVector.map i).comp (kisinMap p σ ϖ) :=
-  IsLocalization.Away.lift_comp _ _
-
-@[simp]
-theorem awayKisinMap_algebraMap (f : (WittVector p k)⟦X⟧) :
-    awayKisinMap (L := L) σ ϖ i hE hϖ (algebraMap _ L f) =
-      WittVector.map i (kisinMap p σ ϖ f) :=
-  IsLocalization.Away.lift_eq _ _ f
-
-/-- The map `𝔖[1/E] → W(C)` is compatible with the Frobenii on `𝔖`. -/
-theorem awayKisinMap_comp_frobenius :
-    ((awayKisinMap (L := L) σ ϖ i hE hϖ).comp (algebraMap _ L)).comp
-        (DeltaRing.frobenius p (WittVector p k)⟦X⟧) =
-      WittVector.frobenius.comp ((awayKisinMap (L := L) σ ϖ i hE hϖ).comp (algebraMap _ L)) := by
-  rw [awayKisinMap_comp_algebraMap]
-  refine RingHom.ext fun f ↦ ?_
-  simp only [RingHom.comp_apply, RingHom.coe_coe, frobenius_powerSeries_wittVector,
-    ← WittVector.map_frobenius, WittVector.frobenius_kisinMap]
-
 /-- **The étale realisation of Breuil–Kisin modules**, `T(M) = (W(C) ⊗_𝔖 M)^{φ = 1}`, along the
 Kisin map `u ↦ [ϖ]`. -/
 abbrev etaleRealization :
@@ -117,29 +81,6 @@ abbrev etaleRealization :
     (awayKisinMap_comp_frobenius σ ϖ i hE hϖ)
 
 variable {G : Type*} [Monoid G] [MulSemiringAction G R] [MulSemiringAction G C]
-
-/-- Compatible actions on `R` and `C`, that is, actions for which `i` is equivariant, which fix `ϖ`
-and the image of `k` in `R` fix the image of `𝔖[1/E]` in `W(C)`. -/
-theorem smul_awayKisinMap (hi : ∀ (γ : G) (r : R), i (γ • r) = γ • i r)
-    (hσ : ∀ (γ : G) (a : k), γ • σ a = σ a) (hγϖ : ∀ γ : G, γ • ϖ = ϖ) (γ : G) (s : L) :
-    γ • awayKisinMap σ ϖ i hE hϖ s = awayKisinMap σ ϖ i hE hϖ s := by
-  have hk : (MulSemiringAction.toRingHom G (WittVector p R) γ).comp (kisinMap p σ ϖ) =
-      kisinMap p σ ϖ := by
-    refine WittVector.eq_kisinMap σ ϖ (RingHom.ext fun a ↦ ?_) ?_
-    · simp only [RingHom.comp_apply, WittVector.kisinMap_C, MulSemiringAction.toRingHom_apply]
-      ext n
-      rw [WittVector.coeff_smul, WittVector.map_coeff, hσ]
-    · rw [RingHom.comp_apply, WittVector.kisinMap_X, MulSemiringAction.toRingHom_apply,
-        WittVector.smul_teichmuller, hγϖ]
-  have h : (MulSemiringAction.toRingHom G (WittVector p C) γ).comp (awayKisinMap σ ϖ i hE hϖ) =
-      awayKisinMap (L := L) σ ϖ i hE hϖ := by
-    refine IsLocalization.ringHom_ext (Submonoid.powers (E : (WittVector p k)⟦X⟧)) ?_
-    rw [RingHom.comp_assoc, awayKisinMap_comp_algebraMap]
-    refine RingHom.ext fun f ↦ ?_
-    rw [RingHom.comp_apply, RingHom.comp_apply, MulSemiringAction.toRingHom_apply,
-      ← WittVector.map_smul_of_map_smul hi]
-    exact congrArg (WittVector.map i) (RingHom.congr_fun hk f)
-  exact RingHom.congr_fun h s
 
 /-- **The Galois action on the étale realisation of a Breuil–Kisin module**: a monoid with
 compatible actions on `R` and `C`, that is, actions for which `i` is equivariant, which fix `ϖ` and

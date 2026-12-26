@@ -81,6 +81,13 @@ def fixedVectors : FrobeniusModuleCat σ ⥤ ModuleCat.{u} A where
     rw [kerMap_comp, ModuleCat.ofHom_comp]
     exact (ModuleCat.restrictScalars _).map_comp _ _
 
+/-- The map induced by `f` on fixed vectors has underlying function `kerMap f`. The two sides have
+the same type because the carrier of `(fixedVectors c hc).obj M` is `ker (F - 1)`, by unfolding
+`fixedVectors` and `ModuleCat.restrictScalars`. -/
+private theorem coe_fixedVectors_map {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
+    ⇑((fixedVectors c hc).map f) = ⇑(kerMap f) :=
+  rfl
+
 variable (M : FrobeniusModuleCat σ)
 
 /-- The inclusion `M^{F = 1} → M` of the Frobenius-fixed vectors, semilinear along `c`. -/
@@ -129,21 +136,24 @@ end Lift
 @[simp]
 theorem fixedVectorsι_map {M N : FrobeniusModuleCat σ} (f : M ⟶ N)
     (x : (fixedVectors c hc).obj M) :
-    N.fixedVectorsι c hc ((fixedVectors c hc).map f x) = f.hom.f (M.fixedVectorsι c hc x) :=
-  kerMap_apply_val f x
+    N.fixedVectorsι c hc ((fixedVectors c hc).map f x) = f.hom.f (M.fixedVectorsι c hc x) := by
+  rw [coe_fixedVectors_map]
+  -- `fixedVectorsι` is the inclusion of the submodule `ker (F - 1)` by definition
+  exact kerMap_apply_val f x
 
 /-- The functor of fixed vectors preserves injections. -/
 theorem fixedVectors_map_injective {M N : FrobeniusModuleCat σ} {f : M ⟶ N}
-    (hf : Injective f.hom.f) : Injective ((fixedVectors c hc).map f) := fun x y h ↦
-  M.fixedVectorsι_injective c hc <| hf <| by
-    simpa only [fixedVectorsι_map] using congrArg (N.fixedVectorsι c hc) h
+    (hf : Injective f.hom.f) : Injective ((fixedVectors c hc).map f) := by
+  rw [coe_fixedVectors_map]
+  exact kerMap_injective f hf
 
 /-- The functor of fixed vectors is left exact: if `0 → M → N → P` is exact, so is
 `0 → M^{F = 1} → N^{F = 1} → P^{F = 1}`. -/
 theorem exact_fixedVectors_map {M N P : FrobeniusModuleCat σ} {f : M ⟶ N} {g : N ⟶ P}
     (hf : Injective f.hom.f) (h : Exact f.hom.f g.hom.f) :
-    Exact ((fixedVectors c hc).map f) ((fixedVectors c hc).map g) :=
-  exact_kerMap f g (by rwa [coe_restrictScalarsHom, coe_restrictScalarsHom]) hf
+    Exact ((fixedVectors c hc).map f) ((fixedVectors c hc).map g) := by
+  rw [coe_fixedVectors_map, coe_fixedVectors_map]
+  exact exact_kerMap f g (by rwa [coe_restrictScalarsHom, coe_restrictScalarsHom]) hf
 
 /-- The comparison `S ⊗_A M^{F = 1} → M`, `s ⊗ x ↦ s • x`. -/
 def fixedVectorsComparison :

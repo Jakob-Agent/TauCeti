@@ -75,10 +75,8 @@ theorem exists_basis_isFixedPt_of_residue_eq_pow [Module.Projective O M]
   let e := finBasis O M
   -- the vectors `Φ (e i)` span `M`, so the matrix of `Φ` in `e` is invertible
   have hA : IsUnit (e.toMatrix (Φ ∘ e)) := by
-    rw [← Matrix.mulVec_surjective_iff_isUnit, ← Matrix.coe_mulVecLin, ← range_eq_top,
-      e.range_mulVecLin_toMatrix, ← span_range_eq_span_range_comp_of_span_eq_top e.span_eq, hΦ,
-      Submodule.map_top]
-    exact range_eq_top.2 e.equivFun.surjective
+    rwa [e.isUnit_toMatrix_iff_span_eq_top,
+      ← span_range_eq_span_range_comp_of_span_eq_top e.span_eq]
   -- a solution `X` of `A φ(X) = X` is the matrix of a basis of fixed vectors
   obtain ⟨X, hX⟩ := TauCeti.IsLocalRing.exists_generalLinearGroup_map_eq_mul h𝔪 hf hφ hA.unit⁻¹
   have hAX : e.toMatrix (Φ ∘ e) * X.val.map φ = X.val := by
@@ -103,11 +101,7 @@ theorem exists_isFixedPt_apply_eq_of_residue_eq_pow [AddCommGroup N] [Module O N
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) {Φ : M →ₛₗ[φ] M} {Ψ : N →ₛₗ[φ] N}
     {g : M →ₗ[O] N} (hg : Surjective g) (hΦΨ : ∀ x, g (Φ x) = Ψ (g x)) {y : N}
     (hy : IsFixedPt Ψ y) : ∃ x, IsFixedPt Φ x ∧ g x = y := by
-  -- `p ≠ 0`, since otherwise `φ 0` would reduce to `0 ^ 0 = 1`
-  have hp : p ≠ 0 := by
-    rintro rfl
-    simpa [hf] using hφ 0
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero (ResidueField O) p).resolve_right hp⟩
+  have : Fact p.Prime := ⟨TauCeti.IsLocalRing.prime_of_residue_eq_pow hf hφ⟩
   -- `O` is Noetherian, so the kernel of `g` is finite and complete
   have : IsNoetherianRing (O ⧸ maximalIdeal O) :=
     inferInstanceAs (IsNoetherianRing (ResidueField O))

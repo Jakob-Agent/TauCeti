@@ -172,6 +172,9 @@ theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
     refine LinearMap.ext_on_range
       (ModuleCat.ExtendScalars.span_range_oneTmul (algebraMap A L) M.carrier) fun m ↦ ?_
     rw [ModuleCat.ExtendScalars.coeffMap_oneTmul, LinearMap.comp_apply]
+    -- `e` is a composite in `ModuleCat` between iterated extensions of scalars, whose carriers
+    -- agree with those in the lemmas below only by unfolding `ModuleCat.extendScalars` and the
+    -- composition of functors, so its two factors are computed with `Eq.trans`, not rewritten.
     refine (congrArg e.hom (ModuleCat.ExtendScalars.oneTmul_apply g _ _)).trans ?_
     rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
     refine (congrArg ((ModuleCat.extendScalarsId B).hom.app _)
@@ -180,6 +183,10 @@ theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
     exact ModuleCat.extendScalarsId_hom_app_one_tmul _ _
   rw [← h, LinearMap.comp_apply, ModuleCat.ExtendScalars.oneTmul_apply,
     ModuleCat.ExtendScalars.oneTmul_apply]
+  -- `etaleModule` is `baseChange ⋙ toFrobeniusModuleCat` by definition, and the carrier of the base
+  -- change of `M` is `B ⊗_A M` by definition of `baseChange`. The two Frobenius formulas are stated
+  -- for these functors, so they match the goal only after unfolding, and they are chained with
+  -- `Eq.trans` rather than rewritten.
   refine (toFrobeniusModuleCat_frobenius_apply _ _).trans ?_
   exact congrArg ((ModuleCat.extendScalarsId B).hom.app _)
     (baseChange_frobenius_one_tmul (g.comp (algebraMap A L)) g hg (RingHom.id_comp _) M m)
@@ -189,7 +196,8 @@ theorem etaleModule_frobenius_oneTmul (M : OverPrism φ L) (m : M.carrier) :
 theorem etaleModule_frobenius_tmul (M : OverPrism φ L) (b : B) (m : M.carrier) :
     ((etaleModule g hg).obj M).frobenius (b ⊗ₜ[A,g.comp (algebraMap A L)] m) =
       ψ b • ModuleCat.ExtendScalars.coeffMap (algebraMap A L) g M.carrier (M.frobenius m) := by
-  -- `b ⊗ m = b • (1 ⊗ m)`, and the Frobenius is semilinear along `ψ`.
+  -- `b ⊗ m = b • (1 ⊗ m)`, and the Frobenius is semilinear along `ψ`. The carrier of the étale
+  -- Frobenius module is `B ⊗_A M` only by unfolding `etaleModule`, hence `Eq.trans`.
   refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul _ b m).symm).trans ?_
   refine (map_smulₛₗ _ _ _).trans ?_
   have h := etaleModule_frobenius_oneTmul g hg M m
