@@ -42,7 +42,8 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, surjective
-  (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`).
+  (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`); a homomorphism
+  out of `Iw` trivial on `Iw₁` only depends on it (`TauCeti.apply_eq_of_iwahoriDiag_eq`).
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
@@ -182,6 +183,14 @@ theorem iwahoriDiag_apply_val (g : iwahori m R) (i : m) :
 theorem ker_iwahoriDiag : (iwahoriDiag m R).ker = (iwahoriOne m R).subgroupOf (iwahori m R) :=
   ker_diag
 
+/-- A homomorphism out of the Iwahori subgroup which is trivial on the pro-`p` Iwahori subgroup only
+depends on the diagonal modulo the maximal ideal. -/
+theorem apply_eq_of_iwahoriDiag_eq {H : Type*} [Monoid H] {f : iwahori m R →* H}
+    (hf : ∀ g : iwahori m R, (g : GL m R) ∈ iwahoriOne m R → f g = 1) {g h : iwahori m R}
+    (hgh : iwahoriDiag m R g = iwahoriDiag m R h) : f g = f h := by
+  rw [MonoidHom.eq_iff, ker_iwahoriDiag] at hgh
+  exact f.eq_iff.mpr (hf _ (Subgroup.mem_subgroupOf.mp hgh))
+
 /-- The diagonal modulo the maximal ideal is surjective: every family of units of the residue field
 is the reduced diagonal of an element of the Iwahori subgroup. -/
 theorem iwahoriDiag_surjective : Function.Surjective (iwahoriDiag m R) :=
@@ -203,14 +212,6 @@ theorem iwahoriQuotientEquiv_mk (g : iwahori m R) :
     iwahoriQuotientEquiv m R (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) =
       iwahoriDiag m R g :=
   quotientEquiv_mk _ g
-
-/-- The identification of the Iwahori quotient sends a class to the diagonal entries of a
-representative, reduced to the residue field. -/
-theorem iwahoriQuotientEquiv_mk_apply_val (g : iwahori m R) (i : m) :
-    ((iwahoriQuotientEquiv m R
-        (g : iwahori m R ⧸ (iwahoriOne m R).subgroupOf (iwahori m R)) i : (ResidueField R)ˣ) :
-      ResidueField R) = residue R (((g : GL m R) : Matrix m m R) i i) := by
-  rw [iwahoriQuotientEquiv_mk, iwahoriDiag_apply_val]
 
 /-- The index of the pro-`p` Iwahori subgroup in the Iwahori subgroup is `(q - 1) ^ #m`, where `q`
 is the cardinality of the residue field. -/

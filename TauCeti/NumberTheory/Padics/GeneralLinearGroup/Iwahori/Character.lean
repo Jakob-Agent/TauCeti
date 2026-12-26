@@ -33,7 +33,8 @@ exchanges `χ_{m₁,m₂}` and `χ_{m₂,m₁}`.
 This file proves:
 
 * `χ_{m₁,m₂}` is trivial on the pro-`ℓ` Iwahori subgroup
-  (`TauCeti.iwahoriCharacter_apply_of_mem_iwahoriOne`);
+  (`TauCeti.iwahoriCharacter_apply_of_mem_iwahoriOne`), and every character of `U₀(ℓ)` with values
+  in `kˣ` which is trivial there is some `χ_{m₁,m₂}` (`TauCeti.exists_eq_iwahoriCharacter`);
 * `χ_{m₁,m₂} = χ_{m₁',m₂'}` exactly when `m₁ ≡ m₁'` and `m₂ ≡ m₂'` modulo `ℓ - 1`
   (`TauCeti.iwahoriCharacter_eq_iwahoriCharacter_iff`), so there are `(ℓ - 1)²` Iwahori
   characters; at `ℓ = 2` they are all trivial (`TauCeti.iwahoriCharacter_two`);
@@ -97,6 +98,63 @@ theorem iwahoriCharacter_apply_of_mem_iwahoriOne {m₁ m₂ : ℤ} {g : iwahori 
   have h : iwahoriDiag (Fin 2) ℤ_[ℓ] g = 1 := by
     rwa [← MonoidHom.mem_ker, ker_iwahoriDiag, Subgroup.mem_subgroupOf]
   simp [iwahoriCharacter, h]
+
+/-- A homomorphism out of `U₀(ℓ)` trivial on the pro-`ℓ` Iwahori subgroup only depends on the
+diagonal entries modulo `ℓ`. -/
+private theorem apply_eq_of_toZMod_eq {H : Type*} [Monoid H] {f : iwahori (Fin 2) ℤ_[ℓ] →* H}
+    (hf : ∀ g : iwahori (Fin 2) ℤ_[ℓ], (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ] → f g = 1)
+    {g h : iwahori (Fin 2) ℤ_[ℓ]}
+    (hgh : ∀ i, PadicInt.toZMod ((g : GL (Fin 2) ℤ_[ℓ]) i i) =
+      PadicInt.toZMod ((h : GL (Fin 2) ℤ_[ℓ]) i i)) : f g = f h := by
+  refine apply_eq_of_iwahoriDiag_eq hf (funext fun i ↦ Units.ext ?_)
+  simpa [PadicInt.toZMod_eq_residueField_comp_residue] using hgh i
+
+/-- **Every character of `U₀(ℓ)` in characteristic `ℓ` which is trivial on the pro-`ℓ` Iwahori
+subgroup is an Iwahori character** `χ_{m₁,m₂}`. -/
+theorem exists_eq_iwahoriCharacter {χ : iwahori (Fin 2) ℤ_[ℓ] →* kˣ}
+    (hχ : ∀ g : iwahori (Fin 2) ℤ_[ℓ], (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ] →
+      χ g = 1) :
+    ∃ m₁ m₂ : ℤ, χ = iwahoriCharacter ℓ k m₁ m₂ := by
+  obtain ⟨u, hu⟩ := PadicInt.exists_unit_isPrimitiveRoot_toZMod ℓ
+  have hprim := hu.map_of_injective (ZMod.castHom dvd_rfl k).injective
+  have hpos : NeZero (ℓ - 1) := ⟨(Nat.sub_pos_of_lt (Fact.out : ℓ.Prime).one_lt).ne'⟩
+  let d : (Fin 2 → ℤ_[ℓ]ˣ) →* iwahori (Fin 2) ℤ_[ℓ] :=
+    GeneralLinearGroup.diagonal.codRestrict _ diagGL_mem_upperTriangularCongruenceSubgroup
+  have hdiag (t : Fin 2 → ℤ_[ℓ]ˣ) (r : Fin 2) :
+      ((d t : GL (Fin 2) ℤ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]) r r = t r := by simp [d]
+  clear_value d
+  -- The values at `diag(u, 1)` and `diag(1, u)` are `(ℓ - 1)`-st roots of unity.
+  have hroot (t : Fin 2 → ℤ_[ℓ]ˣ) (ht : ∀ i, PadicInt.toZMod (t i : ℤ_[ℓ]) ^ (ℓ - 1) = 1) :
+      ∃ m : ℕ, ZMod.castHom dvd_rfl k (PadicInt.toZMod (u : ℤ_[ℓ])) ^ m = χ (d t) := by
+    obtain ⟨m, -, hm⟩ := hprim.eq_pow_of_pow_eq_one (ξ := (χ (d t) : k)) (by
+      have h : χ (d t ^ (ℓ - 1)) = χ 1 := by
+        refine apply_eq_of_toZMod_eq hχ fun i ↦ ?_
+        rw [← map_pow, hdiag, Pi.pow_apply, Units.val_pow_eq_pow_val, map_pow, ht]
+        simp
+      rw [← Units.val_pow_eq_pow_val, ← map_pow, h, map_one, Units.val_one])
+    exact ⟨m, hm⟩
+  obtain ⟨m₁, hm₁⟩ := hroot ![u, 1]
+    (Fin.forall_fin_two.mpr ⟨by simpa using hu.pow_eq_one, by simp⟩)
+  obtain ⟨m₂, hm₂⟩ := hroot ![1, u]
+    (Fin.forall_fin_two.mpr ⟨by simp, by simpa using hu.pow_eq_one⟩)
+  refine ⟨m₁, m₂, MonoidHom.ext fun g ↦ Units.ext ?_⟩
+  -- Compare `g` with `diag(u, 1) ^ i * diag(1, u) ^ j`, which has the same diagonal modulo `ℓ`.
+  have hpow (r : Fin 2) :
+      ∃ i < ℓ - 1, PadicInt.toZMod (u : ℤ_[ℓ]) ^ i = PadicInt.toZMod ((g : GL (Fin 2) ℤ_[ℓ]) r r) :=
+    hu.eq_pow_of_pow_eq_one <| ZMod.pow_card_sub_one_eq_one <|
+      ((isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (ringJacobson_eq_maximalIdeal _).ge
+        g.property r).map PadicInt.toZMod).ne_zero
+  obtain ⟨i, -, hi⟩ := hpow 0
+  obtain ⟨j, -, hj⟩ := hpow 1
+  have hg : χ g = χ (d ![u, 1] ^ i * d ![1, u] ^ j) := by
+    refine apply_eq_of_toZMod_eq hχ fun r ↦ ?_
+    rw [← map_pow, ← map_pow, ← map_mul, hdiag]
+    fin_cases r
+    · simpa using hi.symm
+    · simpa using hj.symm
+  rw [hg, map_mul, map_pow, map_pow, Units.val_mul, Units.val_pow_eq_pow_val,
+    Units.val_pow_eq_pow_val, ← hm₁, ← hm₂, coe_iwahoriCharacter_apply, ← hi, ← hj]
+  simp only [map_pow, zpow_natCast, ← pow_mul, mul_comm]
 
 /-- A unit of the residue field of `ℤ_ℓ`, viewed in `k`, has order dividing `ℓ - 1`. -/
 private theorem unitsMap_residue_pow_sub_one (u : (ResidueField ℤ_[ℓ])ˣ) :

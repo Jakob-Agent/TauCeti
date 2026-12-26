@@ -94,7 +94,6 @@ private theorem exists_family_of_eigenvector {m₁ m₂ : ℤ} {v : V}
     ∃ u : (Fin 2 → ZMod ℓ) → V, u ![1, 0] = v ∧ ∀ g y, ρ g (u y) = ZMod.castHom dvd_rfl k
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g) : ZMod ℓ) ^ m₂ •
         u ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) := by
-  classical
   -- `o g` is the image of the first basis vector under `g`, and `d` is the determinant modulo `ℓ`.
   let o (g : GL (Fin 2) ℤ_[ℓ]) : Fin 2 → ZMod ℓ :=
     (GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ ![1, 0]
@@ -111,31 +110,24 @@ private theorem exists_family_of_eigenvector {m₁ m₂ : ℤ} {v : V}
     zpow_ne_zero _ ((map_ne_zero _).mpr
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g)).ne_zero)
   have hd (g h) : d (g * h) ^ m₂ = d g ^ m₂ * d h ^ m₂ := by simp [d, mul_zpow]
-  let u (y : Fin 2 → ZMod ℓ) : V :=
-    if h : ∃ g, o g = y then (d h.choose ^ m₂)⁻¹ • ρ h.choose v else 0
-  -- The value of `u` at `o g` does not depend on the choice of `g`.
-  have hu (g) : u (o g) = (d g ^ m₂)⁻¹ • ρ g v := by
-    have h : ∃ h, o h = o g := ⟨g, rfl⟩
-    have hb : ρ (g⁻¹ * h.choose) v = d (g⁻¹ * h.choose) ^ m₂ • v :=
-      apply_eq_det_zpow_smul hv ((ho g⁻¹ h.choose).symm.trans (by rw [h.choose_spec, hinv]))
-    have hg : g * (g⁻¹ * h.choose) = h.choose := mul_inv_cancel_left g _
-    have hρg : ρ h.choose v = d (g⁻¹ * h.choose) ^ m₂ • ρ g v := by
-      rw [← map_smul, ← hb, ← mul_apply_eq_comp, ← map_mul, hg]
-    have hdg : d h.choose ^ m₂ = d g ^ m₂ * d (g⁻¹ * h.choose) ^ m₂ := by rw [← hd, hg]
-    have hug : u (o g) = (d h.choose ^ m₂)⁻¹ • ρ h.choose v := dite_eq_left h
-    rw [hug, hρg, hdg, smul_smul, mul_inv, mul_assoc, inv_mul_cancel₀ (hd0 _), mul_one]
-  refine ⟨u, by simpa [o, d] using hu 1, fun g y ↦ ?_⟩
-  by_cases h : ∃ g, o g = y
+  -- `(d g ^ m₂)⁻¹ • ρ g v` only depends on `o g`, so it extends to a function on `𝔽_ℓ²`.
+  let w (g : GL (Fin 2) ℤ_[ℓ]) : V := (d g ^ m₂)⁻¹ • ρ g v
+  have hw : Function.FactorsThrough w o := fun g h hgh ↦ by
+    have hb : ρ (g⁻¹ * h) v = d (g⁻¹ * h) ^ m₂ • v :=
+      apply_eq_det_zpow_smul hv ((ho g⁻¹ h).symm.trans (by rw [← hgh, hinv]))
+    have hρh : ρ h v = d (g⁻¹ * h) ^ m₂ • ρ g v := by
+      rw [← map_smul, ← hb, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+    have hdh : d h ^ m₂ = d g ^ m₂ * d (g⁻¹ * h) ^ m₂ := by rw [← hd, mul_inv_cancel_left]
+    simp only [w]
+    rw [hρh, hdh, smul_smul, mul_inv, mul_assoc, inv_mul_cancel₀ (hd0 _), mul_one]
+  have hu (g) : Function.extend o w 0 (o g) = (d g ^ m₂)⁻¹ • ρ g v := hw.extend_apply 0 g
+  refine ⟨Function.extend o w 0, by simpa [o, d] using hu 1, fun g y ↦ ?_⟩
+  by_cases h : ∃ g', o g' = y
   · obtain ⟨g', rfl⟩ := h
     rw [ho, hu, hu, hd, map_smul, map_mul, mul_apply_eq_comp, smul_smul, mul_inv, ← mul_assoc,
       mul_inv_cancel₀ (hd0 g), one_mul]
-  · have h' : ¬∃ g', o g' =
-        (GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y :=
-      fun ⟨g', hg'⟩ ↦ h ⟨g⁻¹ * g', by rw [← ho, hg', hinv]⟩
-    have hy : u y = 0 := dite_eq_right h
-    have hgy : u ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ
-        y) = 0 := dite_eq_right h'
-    rw [hy, map_zero, hgy, smul_zero]
+  · rw [Function.extend_apply' _ _ _ h, Function.extend_apply' _ _ _ fun ⟨g', hg'⟩ ↦
+      h ⟨g⁻¹ * g', by rw [← ho, hg', hinv]⟩, Pi.zero_apply, Pi.zero_apply, map_zero, smul_zero]
 
 /-- In the family of `TauCeti.exists_family_of_eigenvector`, the vector indexed by `(a, 0)` is
 `a^(m₁ - m₂) v` for `a ≠ 0`: compare the actions of `diag(x, 1)`, for a lift `x` of `a`. -/

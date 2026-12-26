@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
 import TauCeti.FieldTheory.Finite.ChevalleyWarning.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.NumberTheory.ModularForms.BinaryForms
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -243,32 +243,37 @@ theorem homogeneousFunctionsLift_ne_zero {n : ℕ} (hn : 0 < n) (hnℓ : n < ℓ
   rw [hsum, ← Finset.sum_smul, hcard, neg_one_smul] at hf
   exact hu1 (neg_eq_zero.mp hf)
 
+/-- The values on `𝔽_ℓ²` of a form of degree `n` are homogeneous of degree `n`. -/
+private theorem pi_binaryFormEval_mem_homogeneousFunctions {n : ℕ}
+    (P : homogeneousSubmodule (Fin 2) k n) :
+    LinearMap.pi (fun x : Fin 2 → ZMod ℓ ↦ binaryFormEval k n (ZMod.castHom dvd_rfl k ∘ x)) P ∈
+      homogeneousFunctions ℓ k n := by
+  refine mem_homogeneousFunctions_iff.mpr fun a x ↦ ?_
+  have h : ZMod.castHom dvd_rfl k ∘ (a • x) =
+      ZMod.castHom dvd_rfl k a • (ZMod.castHom dvd_rfl k ∘ x) := by
+    ext i; simp
+  simpa [h, ← aeval_eq_eval] using IsHomogeneous.aeval_smul
+    ((mem_homogeneousSubmodule _ _).mp P.property) (ZMod.castHom dvd_rfl k a)
+      (ZMod.castHom dvd_rfl k ∘ x)
+
 variable (ℓ k) in
 /-- **The values of a form on `𝔽_ℓ²`**, as an intertwining map from the Serre weight
 `σ_{n,m} = Sym^n k² ⊗ det^m` to the homogeneous functions of degree `n`. -/
 noncomputable def serreWeightToHomogeneousFunctions (n : ℕ) (m : ℤ) :
     (serreWeight ℓ k n m).IntertwiningMap (homogeneousFunctionsRep ℓ k n m) :=
   LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    { toFun := fun P ↦ ⟨fun x ↦ eval (ZMod.castHom dvd_rfl k ∘ x) (P : MvPolynomial (Fin 2) k),
-        fun a x ↦ by
-          have h : ZMod.castHom dvd_rfl k ∘ (a • x) =
-              ZMod.castHom dvd_rfl k a • (ZMod.castHom dvd_rfl k ∘ x) := by
-            ext i; simp
-          simpa [h, ← aeval_eq_eval] using IsHomogeneous.aeval_smul
-            ((mem_homogeneousSubmodule _ _).mp P.property) (ZMod.castHom dvd_rfl k a)
-              (ZMod.castHom dvd_rfl k ∘ x)⟩
-      map_add' := fun P Q ↦ Subtype.ext (funext fun x ↦ by simp)
-      map_smul' := fun c P ↦ Subtype.ext (funext fun x ↦ by simp) } fun g P ↦ by
+    ((LinearMap.pi fun x ↦ binaryFormEval k n (ZMod.castHom dvd_rfl k ∘ x)).codRestrict
+      (homogeneousFunctions ℓ k n) pi_binaryFormEval_mem_homogeneousFunctions) fun g P ↦ by
     refine Subtype.ext (funext fun x ↦ ?_)
     have h : ZMod.castHom dvd_rfl k ∘
         ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ))ᵀ *ᵥ x) =
         (GeneralLinearGroup.map (ZMod.castHom dvd_rfl k)
           (GeneralLinearGroup.map PadicInt.toZMod g) : Matrix (Fin 2) (Fin 2) k)ᵀ *ᵥ
-            (ZMod.castHom dvd_rfl k ∘ x) := by
-      ext i
-      simp [mulVec, dotProduct]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, coe_homogeneousFunctionsRep_apply,
-      coe_serreWeight_apply, smul_eval, eval_polynomialAction, h, GeneralLinearGroup.map_det]
+            (ZMod.castHom dvd_rfl k ∘ x) :=
+      funext (RingHom.map_mulVec _ _ _)
+    simp only [LinearMap.codRestrict_apply, LinearMap.pi_apply, binaryFormEval_apply,
+      coe_homogeneousFunctionsRep_apply, coe_serreWeight_apply, smul_eval, eval_polynomialAction, h,
+      GeneralLinearGroup.map_det]
     simp
 
 /-- `TauCeti.serreWeightToHomogeneousFunctions` sends a form to its values. -/
@@ -277,22 +282,25 @@ theorem coe_serreWeightToHomogeneousFunctions_apply {n : ℕ} {m : ℤ}
     (P : homogeneousSubmodule (Fin 2) k n) (x : Fin 2 → ZMod ℓ) :
     (serreWeightToHomogeneousFunctions ℓ k n m P : (Fin 2 → ZMod ℓ) → k) x =
       eval (ZMod.castHom dvd_rfl k ∘ x) (P : MvPolynomial (Fin 2) k) :=
-  (rfl)
+  binaryFormEval_apply _ P
 
-variable (ℓ k) in
-/-- The `r`-th power of the linear form `y₀ X + y₁ Y`, as a form of degree `r`. -/
-private noncomputable def linearFormPow (r : ℕ) (y : Fin 2 → ZMod ℓ) :
-    homogeneousSubmodule (Fin 2) k r :=
-  ⟨(∑ j, C (ZMod.castHom dvd_rfl k (y j)) * X j) ^ r, by
-    simpa using (IsHomogeneous.sum Finset.univ _ 1 fun j _ ↦
-      isHomogeneous_C_mul_X (ZMod.castHom dvd_rfl k (y j)) j).pow r⟩
+omit [Fact ℓ.Prime] in
+/-- For `y ∈ 𝔽_ℓ²`, the binary form `TauCeti.linearFormPow k r y₁ (-y₀)` is `(y₀ X + y₁ Y) ^ r`. -/
+private theorem coe_linearFormPow_castHom (r : ℕ) (y : Fin 2 → ZMod ℓ) :
+    (linearFormPow k r (ZMod.castHom dvd_rfl k (y 1)) (-ZMod.castHom dvd_rfl k (y 0)) :
+      MvPolynomial (Fin 2) k) = (∑ j, C (ZMod.castHom dvd_rfl k (y j)) * X j) ^ r := by
+  simp [Fin.sum_univ_two, add_comm]
 
 private theorem serreWeight_linearFormPow {r : ℕ} {m : ℤ} (g : GL (Fin 2) ℤ_[ℓ])
     (y : Fin 2 → ZMod ℓ) :
-    serreWeight ℓ k r m g (linearFormPow ℓ k r y) = ZMod.castHom dvd_rfl k
+    serreWeight ℓ k r m g (linearFormPow k r (ZMod.castHom dvd_rfl k (y 1))
+      (-ZMod.castHom dvd_rfl k (y 0))) = ZMod.castHom dvd_rfl k
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g) : ZMod ℓ) ^ m •
-        linearFormPow ℓ k r
-          ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) := by
+        linearFormPow k r
+          (ZMod.castHom dvd_rfl k (((GeneralLinearGroup.map PadicInt.toZMod g :
+            Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) 1))
+          (-ZMod.castHom dvd_rfl k (((GeneralLinearGroup.map PadicInt.toZMod g :
+            Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) 0)) := by
   refine Subtype.ext ?_
   have h := polynomialAction_sum_C_mul_X (GeneralLinearGroup.map (ZMod.castHom dvd_rfl k)
     (GeneralLinearGroup.map PadicInt.toZMod g) : Matrix (Fin 2) (Fin 2) k)
@@ -301,11 +309,12 @@ private theorem serreWeight_linearFormPow {r : ℕ} {m : ℤ} (g : GL (Fin 2) �
       (GeneralLinearGroup.map PadicInt.toZMod g) : Matrix (Fin 2) (Fin 2) k) *ᵥ
         (ZMod.castHom dvd_rfl k ∘ y)) i = ZMod.castHom dvd_rfl k
           (((GeneralLinearGroup.map PadicInt.toZMod g :
-            Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) i) := by
-    simp [mulVec, dotProduct]
+            Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) i) :=
+    (RingHom.map_mulVec _ _ _ i).symm
   simp only [Function.comp_apply, h'] at h
-  rw [coe_serreWeight_apply, linearFormPow, map_pow, h, GeneralLinearGroup.map_det]
-  simp [linearFormPow]
+  rw [coe_serreWeight_apply, Submodule.coe_smul, coe_linearFormPow_castHom,
+    coe_linearFormPow_castHom, map_pow, h, GeneralLinearGroup.map_det]
+  simp
 
 variable (ℓ k) in
 /-- **The pairing of a homogeneous function with powers of linear forms**, as an intertwining map
@@ -313,7 +322,8 @@ from the homogeneous functions of degree `n` to the Serre weight
 `σ_{ℓ-1-n,m+n} = Sym^(ℓ-1-n) k² ⊗ det^(m+n)`. -/
 noncomputable def homogeneousFunctionsToSerreWeight (n : ℕ) (m : ℤ) :
     (homogeneousFunctionsRep ℓ k n m).IntertwiningMap (serreWeight ℓ k (ℓ - 1 - n) (m + n)) :=
-  homogeneousFunctionsLift (linearFormPow ℓ k (ℓ - 1 - n)) serreWeight_linearFormPow
+  homogeneousFunctionsLift (fun y ↦ linearFormPow k (ℓ - 1 - n) (ZMod.castHom dvd_rfl k (y 1))
+    (-ZMod.castHom dvd_rfl k (y 0))) serreWeight_linearFormPow
 
 /-- `TauCeti.homogeneousFunctionsToSerreWeight` sends `f` to
 `∑ y, f(-y₁, y₀) (y₀ X + y₁ Y)^(ℓ-1-n)`. -/
@@ -323,15 +333,15 @@ theorem coe_homogeneousFunctionsToSerreWeight_apply {n : ℕ} {m : ℤ}
     (homogeneousFunctionsToSerreWeight ℓ k n m f : MvPolynomial (Fin 2) k) =
       ∑ y : Fin 2 → ZMod ℓ, (f : (Fin 2 → ZMod ℓ) → k) ![-y 1, y 0] •
         (∑ j, C (ZMod.castHom dvd_rfl k (y j)) * X j) ^ (ℓ - 1 - n) := by
-  simp [homogeneousFunctionsToSerreWeight, homogeneousFunctionsLift_apply, linearFormPow]
+  simp [homogeneousFunctionsToSerreWeight, homogeneousFunctionsLift_apply, add_comm]
 
 /-- For `0 < n < ℓ`, the pairing with powers of linear forms is nonzero. -/
 theorem homogeneousFunctionsToSerreWeight_ne_zero {n : ℕ} (hn : 0 < n) (hnℓ : n < ℓ) (m : ℤ) :
     homogeneousFunctionsToSerreWeight ℓ k n m ≠ 0 := by
   refine homogeneousFunctionsLift_ne_zero hn hnℓ _ _ (fun h ↦ ?_) fun a _ ↦ Subtype.ext ?_
   · have := congrArg Subtype.val h
-    simp [linearFormPow] at this
-  · simp [linearFormPow, mul_pow, smul_eq_C_mul]
+    simp at this
+  · simp [mul_pow, smul_eq_C_mul]
 
 /-- **The two maps compose to zero**: for `n < ℓ`, the values of a form of degree `n` pair to zero
 with the `(ℓ - 1 - n)`-th powers of linear forms, since the values on `𝔽_ℓ²` of a polynomial of

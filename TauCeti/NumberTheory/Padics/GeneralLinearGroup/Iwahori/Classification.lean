@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import Mathlib.NumberTheory.Padics.ProperSpace
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
@@ -38,8 +37,6 @@ of a smooth representation of `GL₂(ℤ_ℓ)` or `GL₂(ℚ_ℓ)`, contains an 
 ## Main results
 
 * `TauCeti.isSmoothCharacter_iwahoriCharacter`: Iwahori characters are smooth.
-* `TauCeti.exists_eq_iwahoriCharacter`: a character of `U₀(ℓ)` with values in `kˣ` which is trivial
-  on the pro-`ℓ` Iwahori subgroup is an Iwahori character.
 * `Representation.IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_iwahoriCharacter`: every
   irreducible smooth representation of `U₀(ℓ)` in characteristic `ℓ` is an Iwahori character.
 * `Representation.exists_ne_zero_forall_apply_eq_iwahoriCharacter_smul`: every nonzero smooth
@@ -72,74 +69,6 @@ theorem isSmoothCharacter_iwahoriCharacter (m₁ m₂ : ℤ) :
 instance isSmooth_ofLinearCharacter_iwahoriCharacter (m₁ m₂ : ℤ) :
     (Representation.ofLinearCharacter (iwahoriCharacter ℓ k m₁ m₂)).IsSmooth :=
   isSmooth_ofLinearCharacter_iff.mpr (isSmoothCharacter_iwahoriCharacter m₁ m₂)
-
-/-- A homomorphism out of `U₀(ℓ)` trivial on the pro-`ℓ` Iwahori subgroup factors through the
-diagonal modulo `ℓ`. -/
-private theorem apply_eq_of_iwahoriDiag_eq {H : Type*} [Monoid H] {f : iwahori (Fin 2) ℤ_[ℓ] →* H}
-    (hf : ∀ g : iwahori (Fin 2) ℤ_[ℓ], (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ] → f g = 1)
-    {g h : iwahori (Fin 2) ℤ_[ℓ]}
-    (hgh : iwahoriDiag (Fin 2) ℤ_[ℓ] g = iwahoriDiag (Fin 2) ℤ_[ℓ] h) : f g = f h := by
-  rw [MonoidHom.eq_iff, ker_iwahoriDiag] at hgh
-  exact f.eq_iff.mpr (hf _ (Subgroup.mem_subgroupOf.mp hgh))
-
-/-- A homomorphism out of `U₀(ℓ)` trivial on the pro-`ℓ` Iwahori subgroup only depends on the
-diagonal entries modulo `ℓ`. -/
-private theorem apply_eq_of_toZMod_eq {H : Type*} [Monoid H] {f : iwahori (Fin 2) ℤ_[ℓ] →* H}
-    (hf : ∀ g : iwahori (Fin 2) ℤ_[ℓ], (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ] → f g = 1)
-    {g h : iwahori (Fin 2) ℤ_[ℓ]}
-    (hgh : ∀ i, PadicInt.toZMod ((g : GL (Fin 2) ℤ_[ℓ]) i i) =
-      PadicInt.toZMod ((h : GL (Fin 2) ℤ_[ℓ]) i i)) : f g = f h := by
-  refine apply_eq_of_iwahoriDiag_eq hf (funext fun i ↦ Units.ext ?_)
-  simpa [PadicInt.toZMod_eq_residueField_comp_residue] using hgh i
-
-/-- **Every character of `U₀(ℓ)` in characteristic `ℓ` which is trivial on the pro-`ℓ` Iwahori
-subgroup is an Iwahori character** `χ_{m₁,m₂}`. -/
-theorem exists_eq_iwahoriCharacter {χ : iwahori (Fin 2) ℤ_[ℓ] →* kˣ}
-    (hχ : ∀ g : iwahori (Fin 2) ℤ_[ℓ], (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ] →
-      χ g = 1) :
-    ∃ m₁ m₂ : ℤ, χ = iwahoriCharacter ℓ k m₁ m₂ := by
-  obtain ⟨u, hu⟩ := PadicInt.exists_unit_isPrimitiveRoot_toZMod ℓ
-  have hprim := hu.map_of_injective (ZMod.castHom dvd_rfl k).injective
-  have hpos : NeZero (ℓ - 1) := ⟨(Nat.sub_pos_of_lt (Fact.out : ℓ.Prime).one_lt).ne'⟩
-  let d (t : Fin 2 → ℤ_[ℓ]ˣ) : iwahori (Fin 2) ℤ_[ℓ] :=
-    ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup t⟩
-  have hdiag (t : Fin 2 → ℤ_[ℓ]ˣ) (r : Fin 2) :
-      ((d t : GL (Fin 2) ℤ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℤ_[ℓ]) r r = t r := by simp [d]
-  have hd (t t' : Fin 2 → ℤ_[ℓ]ˣ) : d (t * t') = d t * d t' := Subtype.ext (map_mul _ t t')
-  have hdpow (t : Fin 2 → ℤ_[ℓ]ˣ) (n : ℕ) : d (t ^ n) = d t ^ n := Subtype.ext (map_pow _ t n)
-  clear_value d
-  -- The values at `diag(u, 1)` and `diag(1, u)` are `(ℓ - 1)`-st roots of unity.
-  have hroot (t : Fin 2 → ℤ_[ℓ]ˣ) (ht : ∀ i, PadicInt.toZMod (t i : ℤ_[ℓ]) ^ (ℓ - 1) = 1) :
-      ∃ m : ℕ, ZMod.castHom dvd_rfl k (PadicInt.toZMod (u : ℤ_[ℓ])) ^ m = χ (d t) := by
-    obtain ⟨m, -, hm⟩ := hprim.eq_pow_of_pow_eq_one (ξ := (χ (d t) : k)) (by
-      have h : χ (d t ^ (ℓ - 1)) = χ 1 := by
-        refine apply_eq_of_toZMod_eq hχ fun i ↦ ?_
-        rw [← hdpow, hdiag, Pi.pow_apply, Units.val_pow_eq_pow_val, map_pow, ht]
-        simp
-      rw [← Units.val_pow_eq_pow_val, ← map_pow, h, map_one, Units.val_one])
-    exact ⟨m, hm⟩
-  obtain ⟨m₁, hm₁⟩ := hroot ![u, 1]
-    (Fin.forall_fin_two.mpr ⟨by simpa using hu.pow_eq_one, by simp⟩)
-  obtain ⟨m₂, hm₂⟩ := hroot ![1, u]
-    (Fin.forall_fin_two.mpr ⟨by simp, by simpa using hu.pow_eq_one⟩)
-  refine ⟨m₁, m₂, MonoidHom.ext fun g ↦ Units.ext ?_⟩
-  -- Compare `g` with `diag(u, 1) ^ i * diag(1, u) ^ j`, which has the same diagonal modulo `ℓ`.
-  have hpow (r : Fin 2) :
-      ∃ i < ℓ - 1, PadicInt.toZMod (u : ℤ_[ℓ]) ^ i = PadicInt.toZMod ((g : GL (Fin 2) ℤ_[ℓ]) r r) :=
-    hu.eq_pow_of_pow_eq_one <| ZMod.pow_card_sub_one_eq_one <|
-      ((isUnit_diag_of_mem_upperTriangularCongruenceSubgroup (ringJacobson_eq_maximalIdeal _).ge
-        g.property r).map PadicInt.toZMod).ne_zero
-  obtain ⟨i, -, hi⟩ := hpow 0
-  obtain ⟨j, -, hj⟩ := hpow 1
-  have hg : χ g = χ (d ![u, 1] ^ i * d ![1, u] ^ j) := by
-    refine apply_eq_of_toZMod_eq hχ fun r ↦ ?_
-    rw [← hdpow, ← hdpow, ← hd, hdiag]
-    fin_cases r
-    · simpa using hi.symm
-    · simpa using hj.symm
-  rw [hg, map_mul, map_pow, map_pow, Units.val_mul, Units.val_pow_eq_pow_val,
-    Units.val_pow_eq_pow_val, ← hm₁, ← hm₂, coe_iwahoriCharacter_apply, ← hi, ← hj]
-  simp only [map_pow, zpow_natCast, ← pow_mul, mul_comm]
 
 /-- The pro-`ℓ` Iwahori subgroup acts trivially on the irreducible smooth representations of
 `U₀(ℓ)` in characteristic `ℓ`. -/
@@ -182,11 +111,9 @@ theorem _root_.Representation.IsIrreducible.exists_nonempty_equiv_ofLinearCharac
   have hpos : NeZero (ℓ - 1) := ⟨(Nat.sub_pos_of_lt (Fact.out : ℓ.Prime).one_lt).ne'⟩
   obtain ⟨χ, hχ⟩ := hρ.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one
     (fun g h _ ↦ hcomm g h) (hu.map_of_injective (ZMod.castHom dvd_rfl k).injective) hpow
-  obtain ⟨m₁, m₂, rfl⟩ := exists_eq_iwahoriCharacter (χ := χ) fun g hg ↦ Units.ext <| by
-    have h := (hρ.nonempty_equiv_ofLinearCharacter_iff χ).mp hχ g
-    rw [htriv g hg] at h
-    obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact smul_left_injective k hv (by simpa using (LinearMap.congr_fun h v).symm)
+  obtain ⟨m₁, m₂, rfl⟩ := exists_eq_iwahoriCharacter (χ := χ) fun g hg ↦ by
+    rw [← MonoidHom.mem_ker, ← Representation.ker_ofLinearCharacter, ← hχ.some.ker_eq]
+    exact htriv g hg
   exact ⟨m₁, m₂, hχ⟩
 
 /-- **A nonzero smooth representation of `U₀(ℓ)` in characteristic `ℓ` contains an Iwahori
