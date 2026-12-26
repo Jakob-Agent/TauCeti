@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Basic
 public import TauCeti.RingTheory.Prismatic.FCrystal.FrobeniusModule
 public import TauCeti.RingTheory.WittVector.PadicConstants
-import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.LocalRing
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -205,12 +205,13 @@ for `M` free over `A`. -/
 theorem finrank_etaleRealization [Module.Free A M.carrier] :
     finrank ℤ_[p] ((etaleRealization g hg).obj M) = finrank A M.carrier := by
   have := g.comp (algebraMap A L) |>.domain_nontrivial
-  let b := Module.finBasis A M.carrier
+  let := (g.comp (algebraMap A L)).toAlgebra
   refine (FrobeniusModuleCat.finrank_fixedVectors (maximalIdeal _).fg_of_isNoetherianRing
     one_ne_zero residue_frobenius_pow_one ((etaleModule g hg).obj M) _ padicConstants_injective
     mem_range_of_frobenius_eq).trans ?_
-  exact (finrank_eq_card_basis
-    (ModuleCat.ExtendScalars.basis (g.comp (algebraMap A L)) b)).trans (Fintype.card_fin _)
+  -- `W(k) ⊗_A M` is the tensor product for this algebra structure, by definition of
+  -- `ModuleCat.extendScalars`.
+  exact Module.finrank_baseChange (R := WittVector p k) (S := A) (M' := M.carrier)
 
 /-- **The comparison isomorphism** `W(k) ⊗_{ℤ_[p]} T(M) ≅ W(k) ⊗_A M`, `w ⊗ x ↦ w • x`. -/
 def etaleRealizationComparison :
@@ -261,12 +262,10 @@ theorem faithful_etaleRealization (hinj : Injective (g.comp (algebraMap A L))) :
       ((congrArg (fun f ↦ f.hom.f) h').trans (etaleModule_map_hom_f g hg β))
     let := (g.comp (algebraMap A L)).toAlgebra
     have : FaithfulSMul A (WittVector p k) := (faithfulSMul_iff_algebraMap_injective A _).2 hinj
-    refine hom_ext <| ModuleCat.hom_ext <| LinearMap.ext fun m ↦
-      ModuleCat.ExtendScalars.oneTmul_injective (S := WittVector p k) N.carrier ?_
-    -- `algebraMap A W(k)` is `g.comp (algebraMap A L)` by definition of the algebra structure.
-    exact (ModuleCat.ExtendScalars.map_oneTmul _ α.hom.hom m).symm.trans <|
-      (congrArg (fun f ↦ f.hom (ModuleCat.ExtendScalars.oneTmul _ M.carrier m)) h'').trans
-        (ModuleCat.ExtendScalars.map_oneTmul _ β.hom.hom m)
+    -- `ModuleCat.extendScalars` maps `f` to `f.hom.baseChange W(k)`, by definition.
+    exact hom_ext <| ModuleCat.hom_ext <|
+      (LinearMap.baseChange_inj (S := WittVector p k) (f := α.hom.hom.hom)
+        (g := β.hom.hom.hom)).mp <| congrArg ModuleCat.Hom.hom h''
 
 end IsAlgClosed
 

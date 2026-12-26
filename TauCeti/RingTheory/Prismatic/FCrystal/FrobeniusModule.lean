@@ -137,16 +137,16 @@ ring homomorphism `g : L →+* B` intertwining `φ` with an endomorphism `ψ` of
 @[simp]
 theorem etaleModule_obj_carrier (M : OverPrism φ L) :
     ((etaleModule g hg).obj M).carrier =
-      (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier :=
-  (rfl)
+      (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier := by
+  rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier, baseChange_obj_carrier]
 
-instance (M : OverPrism φ L) : Module.Finite B ((etaleModule g hg).obj M).carrier :=
-  inferInstanceAs (Module.Finite B
-    ((baseChange (L' := B) (g.comp (algebraMap A L)) g hg (RingHom.id_comp _)).obj M).carrier)
+instance (M : OverPrism φ L) : Module.Finite B ((etaleModule g hg).obj M).carrier := by
+  rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier]
+  infer_instance
 
-instance (M : OverPrism φ L) : Module.Projective B ((etaleModule g hg).obj M).carrier :=
-  inferInstanceAs (Module.Projective B
-    ((baseChange (L' := B) (g.comp (algebraMap A L)) g hg (RingHom.id_comp _)).obj M).carrier)
+instance (M : OverPrism φ L) : Module.Projective B ((etaleModule g hg).obj M).carrier := by
+  rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier]
+  infer_instance
 
 /-- On underlying modules, `etaleModule` is extension of scalars along `A → B`. -/
 @[simp]

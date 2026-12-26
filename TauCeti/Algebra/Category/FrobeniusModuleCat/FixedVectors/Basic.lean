@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Exact
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 
@@ -195,25 +196,26 @@ theorem exists_basis_fixedVectors (hinj : Injective c) (hfix : ∀ s, σ s = s �
   let : Module A M.carrier := Module.compHom _ c
   have : IsScalarTower A S M.carrier := .of_compHom ..
   let j : (fixedVectors c hc).obj M →ₗ[A] M.carrier :=
-    { toFun := M.fixedVectorsι c hc
-      map_add' := map_add _
-      map_smul' := (M.fixedVectorsι c hc).map_smulₛₗ }
-  have hj : Injective j := M.fixedVectorsι_injective c hc
+    (M.fixedVectorsι c hc).toLinearMapOfCompHom fun _ _ ↦ rfl
+  have hjc (x : (fixedVectors c hc).obj M) : j x = M.fixedVectorsι c hc x :=
+    congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) x
+  have hj : Injective j := fun x y h ↦ M.fixedVectorsι_injective c hc (by rwa [← hjc, ← hjc])
   -- a vector is fixed exactly when its coordinates in `b` are, that is, when they lie in `A`
   have hr : Submodule.span A (Set.range b) = LinearMap.range j := by
     refine le_antisymm (Submodule.span_le.2 ?_) ?_
     · rintro _ ⟨i, rfl⟩
-      exact (M.mem_range_fixedVectorsι_iff c hc).2 (hb i)
+      obtain ⟨x, hx⟩ := (M.mem_range_fixedVectorsι_iff c hc).2 (hb i)
+      exact ⟨x, (hjc x).trans hx⟩
     · rintro _ ⟨x, rfl⟩
       refine (b.mem_span_range_iff_forall_repr_mem _).2 fun i ↦ hfix _ ?_
       have h := b.eventually_forall_apply_repr_eq (G := Unit) (ρ := fun _ ↦ σ)
         (σ := fun _ ↦ M.frobenius) (F := ⊤) (x := j x) (fun i ↦ .of_forall fun _ ↦ hb i)
-        (.of_forall fun _ ↦ M.frobenius_fixedVectorsι c hc x)
+        (.of_forall fun _ ↦ by rw [hjc, frobenius_fixedVectorsι])
       simpa using h () i
   have hli := b.linearIndependent.restrict_scalars' A
   refine ⟨(Basis.span hli).map
     ((LinearEquiv.ofEq _ _ hr).trans (LinearEquiv.ofInjective j hj).symm), fun i ↦ ?_⟩
-  rw [Basis.map_apply, LinearEquiv.trans_apply]
+  rw [← hjc, Basis.map_apply, LinearEquiv.trans_apply]
   refine (LinearEquiv.ofInjective_symm_apply (h := hj) j _).trans ?_
   rw [LinearEquiv.coe_ofEq_apply]
   exact congrArg Subtype.val (Basis.span_apply hli i)
@@ -228,7 +230,9 @@ theorem isIso_fixedVectorsComparison (hinj : Injective c) (hfix : ∀ s, σ s = 
     (ModuleCat.ExtendScalars.basis c t).ext fun i ↦ by
       rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply, ← ht,
         ModuleCat.ExtendScalars.basis_apply, fixedVectorsComparison_oneTmul]
-  rw [show M.fixedVectorsComparison c hc = e.toModuleIso.hom from ModuleCat.hom_ext he]
+  have h : M.fixedVectorsComparison c hc = e.toModuleIso.hom := ModuleCat.hom_ext <| by
+    rw [he, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  rw [h]
   infer_instance
 
 /-- **Morphisms out of a module with a basis of fixed vectors.** If `c : A →+* S` is injective with
