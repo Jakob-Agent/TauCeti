@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.InvariantSubmodule
 
 /-!
@@ -150,11 +151,9 @@ theorem eq_top_of_cyclic_mem {ξ : V}
 /-- The closed span of the orbit of a vector is invariant. -/
 theorem apply_mem_topologicalClosure_span_range (π : ContRepresentation R G V) (v : V) (g : G)
     {w : V} (hw : w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure) :
-    π g w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure := by
-  refine map_mem_closure (π g).continuous hw fun u hu ↦ ?_
-  refine (Submodule.map_span_le (π g).toLinearMap _ _).2 ?_ (Submodule.mem_map_of_mem hu)
-  rintro _ ⟨k, rfl⟩
-  exact Submodule.subset_span ⟨g * k, by simp⟩
+    π g w ∈ (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure :=
+  map_mem_closure (π g).continuous hw fun _ hu ↦
+    π.toRepresentation.apply_mem_span_range_apply v g hu
 
 /-- Topological irreducibility means that the carrier is nonzero and the scalar span of every
 nonzero vector's orbit is dense. The explicit nonzero-carrier clause excludes the zero space. -/

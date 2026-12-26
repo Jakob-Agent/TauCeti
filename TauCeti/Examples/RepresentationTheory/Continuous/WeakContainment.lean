@@ -39,7 +39,7 @@ representation on `ℓ²(ℤ)`. -/
 example : (trivial ℂ (Multiplicative ℤ) ℂ).WeaklyContainedIn
     ((Measure.count : Measure (Multiplicative ℤ)).leftRegular ℂ ℂ 2) :=
   (Measure.amenable_iff_hasAlmostInvariantVectors_count_leftRegular.1
-    inferInstance).weaklyContainedIn
+    inferInstance).trivial_weaklyContainedIn
 
 /-- The regular representation of the infinite cyclic group has no nonzero invariant vector. -/
 example : ((Measure.count : Measure (Multiplicative ℤ)).leftRegular ℂ ℂ 2).invariants = ⊥ := by

@@ -62,7 +62,8 @@ private theorem integral_inner_mul_conj_eq_zero [MeasurableSpace G] [BorelSpace 
   have hc (u : W) : Continuous fun g ↦ ⟪u, τ g u⟫_𝕜 := continuous_const.inner (hτ u)
   have hterm (u : W) : ∫ g, ⟪v, σ g v⟫_𝕜 * conj ⟪u, τ g u⟫_𝕜 ∂haarProb G = 0 := by
     simpa [hτu.inner_map_right] using integral_mul_eq_zero_of_forall_intertwiner_eq_zero σ hσ τ hτ
-      (fun T ↦ by rw [h T]; rfl) (innerSL 𝕜 v) (innerSL 𝕜 u) u v
+      (fun T ↦ by rw [h T, ContIntertwiningMap.toContinuousLinearMap_zero])
+      (innerSL 𝕜 v) (innerSL 𝕜 u) u v
   have hint (j : Fin n) : Integrable (fun g ↦ ⟪v, σ g v⟫_𝕜 * conj ⟪(w j).2, τ g (w j).2⟫_𝕜)
       (haarProb G) :=
     ((continuous_const.inner (hσ v)).mul
@@ -128,7 +129,7 @@ theorem IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_ne_zero [Complet
     σ.WeaklyContainedIn τ ↔ ∃ T : ContIntertwiningMap σ τ, T ≠ 0 :=
   have := hirr.nontrivial
   ⟨fun h ↦ h.exists_ne_zero
-      ((weaklyContainedIn_iff_family.1 h).continuous_apply hσu fun _ ↦ hτ) hτu hτ,
+      (h.continuous_apply hσu hτ) hτu hτ,
     fun ⟨_, hT⟩ ↦ hirr.weaklyContainedIn_of_ne_zero hσu hτu hT⟩
 
 /-- **Weak containment is containment for irreducible representations of a compact group.** A
@@ -143,7 +144,7 @@ theorem IsTopologicallyIrreducible.weaklyContainedIn_iff_exists_subrepresentatio
     σ.WeaklyContainedIn τ ↔ ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, τ g w ∈ S),
       IsClosed (S : Set W) ∧ σ.UnitarilyEquivalent (subrepresentation τ S hS) := by
   refine ⟨fun h ↦ ?_, fun ⟨S, hS, _, h⟩ ↦
-    h.weaklyContainedIn.trans (weaklyContainedIn_subrepresentation τ S hS)⟩
+    h.weaklyContainedIn.trans (subrepresentation_weaklyContainedIn τ S hS)⟩
   obtain ⟨T, hT⟩ := (hirr.weaklyContainedIn_iff_exists_ne_zero hσu hτu hτ).1 h
   exact hirr.exists_unitarilyEquivalent_subrepresentation hσu hτu hT
 

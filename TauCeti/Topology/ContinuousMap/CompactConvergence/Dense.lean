@@ -22,9 +22,10 @@ identifies this property with density in the compact-open topology.
 
 The functions approximated by a family uniformly on every compact set form its closure for the
 topology of uniform convergence on compact sets (`mem_closureOnCompacts_iff_mem_closure`). This
-closure is idempotent, contains the uniform-on-compacta limits of its members, is a submodule when
-the family is one, and inherits every invariance of the family under continuous reparametrization.
-On a weakly locally compact space it consists of continuous functions if the family does
+closure is idempotent, contains the uniform-on-compacta limits of its members, is an additive
+submonoid or a submodule when the family is one, and inherits every invariance of the family under
+continuous reparametrization. On a compactly coherent space, for instance a weakly locally compact
+or a sequential one, it consists of continuous functions if the family does
 (`continuous_of_mem_closureOnCompacts`).
 
 If a set of real functions approximates the bounded continuous functions uniformly on compact sets,
@@ -35,6 +36,8 @@ then finitely many of its members detect when two points of a given compact set 
 
 * `TauCeti.DenseOnCompacts S`: `S` approximates every function continuous on a compact set.
 * `TauCeti.closureOnCompacts S`: the functions approximated by `S` uniformly on compact sets.
+* `AddSubmonoid.closureOnCompacts p`: the same closure of an additive submonoid, as an additive
+  submonoid.
 * `Submodule.closureOnCompacts p`: the same closure of a submodule, as a submodule.
 -/
 
@@ -126,17 +129,14 @@ theorem mem_closureOnCompacts_of_tendstoUniformlyOn {ι : Type*} {l : Filter ι}
     (UniformOnFun.tendsto_iff_tendstoUniformlyOn.mpr hFf)
     (hF.mono fun _ hi => mem_closureOnCompacts_iff_mem_closure.mp hi)
 
-/-- On a weakly locally compact space, a function approximated uniformly on compact sets by
-continuous functions is continuous. -/
-theorem continuous_of_mem_closureOnCompacts [WeaklyLocallyCompactSpace X] {S : Set (X → Y)}
+/-- On a compactly coherent space, a function approximated uniformly on compact sets by continuous
+functions is continuous. -/
+theorem continuous_of_mem_closureOnCompacts [CompactlyCoherentSpace X] {S : Set (X → Y)}
     (hS : ∀ g ∈ S, Continuous g) {f : X → Y} (hf : f ∈ closureOnCompacts S) : Continuous f := by
-  refine continuous_iff_continuousAt.2 fun x => ?_
-  obtain ⟨K, hK, hxK⟩ := exists_compact_mem_nhds x
-  refine ContinuousOn.continuousAt ?_ hxK
-  refine continuousOn_of_uniform_approx_of_continuousOn fun u hu => ?_
-  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
-  obtain ⟨g, hg, hfg⟩ := hf hK hε
-  exact ⟨g, (hS g hg).continuousOn, fun y hy => hεu (hfg y hy)⟩
+  refine closure_minimal (Set.image_subset_iff.2 fun g hg => ?_)
+    (UniformOnFun.isClosed_setOfPred_continuous CompactlyCoherentSpace.isCoherentWith)
+    (mem_closureOnCompacts_iff_mem_closure.1 hf)
+  exact hS g hg
 
 /-- Functions approximated by `S` stay approximated by `T` after precomposition with a continuous
 map `e`, if precomposition with `e` maps `S` into `T`. -/
@@ -235,6 +235,55 @@ theorem _root_.IsCompact.exists_finset_forall_dist_lt_imp_mem {X : Type*} [Unifo
   linarith [hgW z y hy hyW, (abs_lt.1 hyx).2]
 
 end TauCeti
+
+namespace AddSubmonoid
+
+variable {X Y : Type*} [TopologicalSpace X] [PseudoMetricSpace Y] [AddMonoid Y] [LipschitzAdd Y]
+
+/-- The functions approximated by an additive submonoid `p` uniformly on every compact set, as an
+additive submonoid. -/
+def closureOnCompacts (p : AddSubmonoid (X → Y)) : AddSubmonoid (X → Y) where
+  carrier := TauCeti.closureOnCompacts p
+  zero_mem' := TauCeti.subset_closureOnCompacts _ (zero_mem p)
+  add_mem' {f₁ f₂} h₁ h₂ := TauCeti.mem_closureOnCompacts_iff.2 fun K hK ε hε => by
+    obtain ⟨δ, hδ, hadd⟩ := Metric.uniformContinuous_iff.1
+      (lipschitzWith_lipschitz_const_add_edist (β := Y)).uniformContinuous ε hε
+    obtain ⟨g₁, hg₁, h₁⟩ := TauCeti.mem_closureOnCompacts_iff.1 h₁ hK hδ
+    obtain ⟨g₂, hg₂, h₂⟩ := TauCeti.mem_closureOnCompacts_iff.1 h₂ hK hδ
+    refine ⟨g₁ + g₂, add_mem hg₁ hg₂, fun x hx => ?_⟩
+    have hx' : dist (f₁ x, f₂ x) (g₁ x, g₂ x) < δ := by
+      rw [Prod.dist_eq]
+      exact max_lt (h₁ x hx) (h₂ x hx)
+    exact hadd hx'
+
+/-- The carrier of `p.closureOnCompacts` is the closure on compact sets of `p`. -/
+@[simp]
+theorem coe_closureOnCompacts (p : AddSubmonoid (X → Y)) :
+    (p.closureOnCompacts : Set (X → Y)) = TauCeti.closureOnCompacts (p : Set (X → Y)) := (rfl)
+
+/-- Membership in the additive submonoid closure is membership in the closure on compact sets of
+its carrier. -/
+@[simp]
+theorem mem_closureOnCompacts {p : AddSubmonoid (X → Y)} {f : X → Y} :
+    f ∈ p.closureOnCompacts ↔ f ∈ TauCeti.closureOnCompacts (p : Set (X → Y)) := (Iff.rfl)
+
+/-- An additive submonoid is contained in its closure on compact sets. -/
+theorem le_closureOnCompacts (p : AddSubmonoid (X → Y)) : p ≤ p.closureOnCompacts :=
+  TauCeti.subset_closureOnCompacts _
+
+/-- The closure on compact sets is monotone in the additive submonoid. -/
+@[gcongr]
+theorem closureOnCompacts_mono {p q : AddSubmonoid (X → Y)} (h : p ≤ q) :
+    p.closureOnCompacts ≤ q.closureOnCompacts :=
+  TauCeti.closureOnCompacts_mono h
+
+/-- The additive submonoid closure on compact sets is idempotent. -/
+@[simp]
+theorem closureOnCompacts_closureOnCompacts (p : AddSubmonoid (X → Y)) :
+    p.closureOnCompacts.closureOnCompacts = p.closureOnCompacts :=
+  SetLike.coe_injective (TauCeti.closureOnCompacts_closureOnCompacts _)
+
+end AddSubmonoid
 
 namespace Submodule
 

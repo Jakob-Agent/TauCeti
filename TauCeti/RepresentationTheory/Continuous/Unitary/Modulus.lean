@@ -75,9 +75,10 @@ theorem inner_modulus_apply_modulus (hπ : π.IsUnitary) (hρ : ρ.IsUnitary) (g
     ⟪T.toContinuousLinearMap.modulus v, π g (T.toContinuousLinearMap.modulus v)⟫_𝕜 =
       ⟪T v, ρ g (T v)⟫_𝕜 := by
   have hcomm : T.toContinuousLinearMap.modulus (π g v) =
-      π g (T.toContinuousLinearMap.modulus v) := (T.modulus hπ hρ).isIntertwining g v
+      π g (T.toContinuousLinearMap.modulus v) := by
+    simpa only [modulus_apply] using (T.modulus hπ hρ).isIntertwining g v
   rw [← hcomm, ← ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_modulus,
-    ContinuousLinearMap.modulus_modulus_apply, ContinuousLinearMap.adjoint_inner_left]
-  exact congrArg _ (T.isIntertwining g v)
+    ContinuousLinearMap.modulus_modulus_apply, ContinuousLinearMap.adjoint_inner_left,
+    toContinuousLinearMap_apply, toContinuousLinearMap_apply, T.isIntertwining]
 
 end ContIntertwiningMap
