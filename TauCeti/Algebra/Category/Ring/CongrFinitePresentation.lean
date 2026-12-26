@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.RingTheory.FinitePresentation.Congruence
 
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.AdjoinFinset
 import TauCeti.Algebra.Category.Ring.Colimits
 import TauCeti.Algebra.Category.Ring.DirectedUnion
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
@@ -161,12 +162,8 @@ open CommSemiRingCat in
 finite type. -/
 theorem FiniteType.of_isFinitelyPresentable
     [IsFinitelyPresentable.{u} (Under.mk (ofHom (algebraMap R A)))] : FiniteType R A := by
-  let S : Finset A →o Subalgebra R A :=
-    { toFun s := adjoin R (s : Set A)
-      monotone' _ _ h := adjoin_mono (Finset.coe_subset.mpr h) }
-  have hS : ⨆ s, S s = ⊤ := Algebra.eq_top_iff.mpr fun x ↦
-    le_iSup S {x} (subset_adjoin (by simp))
-  have hc := TauCeti.CommSemiRingCat.isColimitSubalgebraCocone S hS
+  have hc := TauCeti.CommSemiRingCat.isColimitSubalgebraCocone
+    (TauCeti.Algebra.adjoinFinset R A) (TauCeti.Algebra.iSup_adjoin_finset R A)
   obtain ⟨s, q, -, hq⟩ := IsFinitelyPresentable.exists_hom_of_isColimit_under hc
     (ofHom (algebraMap R A)) { app s := ofHom (algebraMap R (adjoin R (s : Set A))) } (𝟙 _)
     fun _ ↦ rfl

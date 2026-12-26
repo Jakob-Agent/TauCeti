@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.Congruence.Hom
+
 /-! # Bourne congruence and zero-class ideal
 
 `Ideal.toRingCon` uses `ringConGen` to identify every element of an ideal with zero.
@@ -120,14 +122,10 @@ congruence of the image ideal, even when the homomorphism is not surjective. -/
   · rw [Ideal.toRingCon_le_iff, Ideal.map_le_iff_le_comap, ← RingCon.zeroIdeal_comap]
     intro x hx
     apply ((I.toRingCon.mapGen f).comap f).mem_zeroIdeal.mpr
-    rw [RingCon.comap_rel]
-    exact RingCon.le_ringConGen _ _ ⟨x, 0, I.toRingCon_of_mem hx, rfl, rfl⟩
-  · have h : I.toRingCon ≤ (I.map f).toRingCon.comap f := by
-      rw [Ideal.toRingCon_le_iff, RingCon.zeroIdeal_comap, ← Ideal.map_le_iff_le_comap]
-      exact Ideal.gc_toRingCon.le_u_l (I.map f)
-    rw [RingCon.mapGen, RingCon.ringConGen_le]
-    rintro _ _ ⟨x, y, hxy, rfl, rfl⟩
-    exact RingCon.comap_rel.mp (h hxy)
+    exact RingCon.mapGen_apply_apply_of_rel f (I.toRingCon_of_mem hx)
+  · rw [RingCon.mapGen_le_iff_le_comap, Ideal.toRingCon_le_iff, RingCon.zeroIdeal_comap,
+      ← Ideal.map_le_iff_le_comap]
+    exact Ideal.gc_toRingCon.le_u_l (I.map f)
 
 /-- An equality after adding elements of `I` gives a relation in `I.toRingCon`. This direction
 does not require `I` to be two-sided. -/
