@@ -25,7 +25,9 @@ the internal endomorphisms of the unit are the canonical algebra of `C`.
 
 * `TauCeti.DeligneProduct.twoSidedTensorAction`: the action of `C ⊠ Cᴹᵒᵖ` on `C`;
 * `TauCeti.DeligneProduct.actionObjPairIso`: the isomorphism `(X ⊠ Y) ⊙ Z ≅ X ⊗ (Z ⊗ Y)`, natural in
-  the three objects;
+  the three objects, with `TauCeti.DeligneProduct.actionAssocIso_hom_actionObjPairIso_hom` and
+  `TauCeti.DeligneProduct.actionUnitIso_hom_eq` computing the associator and the unitor of the
+  action on pairs;
 * `TauCeti.DeligneProduct.twoSidedTensorAction_actionObj` and its companions express the data of the
   action through `twoSidedTensorFunctor` and its comparisons.
 
@@ -316,6 +318,15 @@ noncomputable def actionObjPairIso (X : C) (Y : Cᴹᵒᵖ) (Z : C) :
 theorem actionObjPairIso_eq (X : C) (Y : Cᴹᵒᵖ) (Z : C) :
     actionObjPairIso k X Y Z = (twoSidedTensorPairIso k C X Y).app Z := (rfl)
 
+/-- On a pair, `actionObjPairIso` is the restriction comparison `tensorEmbeddingIso`. The objects of
+`twoSidedTensorPairIso` are written with `((bifunctor k C Cᴹᵒᵖ).obj X).obj Y`, which reduces to
+`(Mat_.embedding _).obj ⟨X, Y⟩` (`bifunctor_obj_obj`). -/
+private theorem actionObjPairIso_hom_eq_tensorEmbeddingIso (X : C) (Y : Cᴹᵒᵖ) (Z : C) :
+    (actionObjPairIso k X Y Z).hom = ((tensorEmbeddingIso k C).hom.app ⟨X, Y⟩).app Z := by
+  rw [actionObjPairIso_eq, Iso.app_hom]
+  exact congr(($((twoSidedTensorPairIso_hom k C X Y).trans
+    (tensorEmbeddingIso_hom_app k C ⟨X, Y⟩).symm)).app Z)
+
 /-- The comparison `actionObjPairIso` is natural in the two components of the pair. -/
 @[reassoc]
 theorem actionObjPairIso_hom_naturality {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y')
@@ -323,13 +334,10 @@ theorem actionObjPairIso_hom_naturality {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X �
     (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).map (LinearTensor.tmul f g) ⊵ₗ Z ≫
         (actionObjPairIso k X' Y' Z).hom =
       (actionObjPairIso k X Y Z).hom ≫ (f ⊗ₘ (Z ◁ g.unmop)) := by
-  have he (X : C) (Y : Cᴹᵒᵖ) :
-      (tensorEmbeddingIso k C).hom.app ⟨X, Y⟩ = (twoSidedTensorPairIso k C X Y).hom :=
-    (tensorEmbeddingIso_hom_app k C ⟨X, Y⟩).trans (twoSidedTensorPairIso_hom k C X Y).symm
-  have h := congr(($((tensorEmbeddingIso k C).hom.naturality
-    (LinearTensor.tmul f g : (⟨X, Y⟩ : LinearTensor k C Cᴹᵒᵖ) ⟶ ⟨X', Y'⟩))).app Z)
-  rw [he, he] at h
-  exact h.trans (congrArg _ (twoSidedLinearTensorFunctor_map_tmul_app k C f g Z))
+  rw [twoSidedTensorAction_actionHomLeft, actionObjPairIso_hom_eq_tensorEmbeddingIso,
+    actionObjPairIso_hom_eq_tensorEmbeddingIso, ← twoSidedLinearTensorFunctor_map_tmul_app k]
+  -- `(Mat_.embedding _ ⋙ twoSidedTensorFunctor k C).map` reduces to the composite of the two maps.
+  exact NatTrans.naturality_app (tensorEmbeddingIso k C).hom Z (LinearTensor.tmul f g)
 
 /-- The inverse of `actionObjPairIso` is natural in the two components of the pair. -/
 @[reassoc]
@@ -345,8 +353,54 @@ theorem actionObjPairIso_inv_naturality {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X �
 @[reassoc]
 theorem actionObjPairIso_hom_naturality_right (X : C) (Y : Cᴹᵒᵖ) {Z Z' : C} (h : Z ⟶ Z') :
     (X ⊠[k] Y) ⊴ₗ h ≫ (actionObjPairIso k X Y Z').hom =
-      (actionObjPairIso k X Y Z).hom ≫ X ◁ h ▷ unmop Y :=
-  (twoSidedTensorPairIso k C X Y).hom.naturality h
+      (actionObjPairIso k X Y Z).hom ≫ X ◁ h ▷ unmop Y := by
+  rw [twoSidedTensorAction_actionHomRight, actionObjPairIso_eq, actionObjPairIso_eq, Iso.app_hom,
+    Iso.app_hom]
+  -- `(tensorRight (unmop Y) ⋙ tensorLeft X).map h` reduces to `X ◁ h ▷ unmop Y`.
+  exact (twoSidedTensorPairIso k C X Y).hom.naturality h
+
+section
+
+attribute [local instance] twoSidedLinearTensorAction
+
+/-- On pairs, the associator of the two-sided action is a composite of associators of `C`. -/
+@[reassoc]
+theorem actionAssocIso_hom_actionObjPairIso_hom (X X' : C) (Y Y' : Cᴹᵒᵖ) (Z : C) :
+    (αₗ (X ⊠[k] Y) (X' ⊠[k] Y') Z).hom ≫ (X ⊠[k] Y) ⊴ₗ (actionObjPairIso k X' Y' Z).hom ≫
+        (actionObjPairIso k X Y (X' ⊗ Z ⊗ unmop Y')).hom =
+      Functor.LaxMonoidal.μ (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) ⟨X, Y⟩ ⟨X', Y'⟩ ⊵ₗ Z ≫
+        (actionObjPairIso k (X ⊗ X') (Y ⊗ Y') Z).hom ≫
+          (α_ X X' (Z ⊗ unmop Y' ⊗ unmop Y)).hom ≫
+            X ◁ (X' ◁ (α_ Z (unmop Y') (unmop Y)).inv ≫ (α_ X' (Z ⊗ unmop Y') (unmop Y)).inv) := by
+  have h := twoSidedTensorAssocNatIso_hom_app_embedding k C ⟨X, Y⟩ ⟨X', Y'⟩ Z
+  rw [twoSidedLinearTensorAction_actionAssocIso_hom, twoSidedTensorPairAssocIso_hom_app] at h
+  -- The formula `h` ends with the inverses of the comparisons of the two pairs, which cancel.
+  have cancel {V₁ V₂ V₃ V₄ V₅ V₆ : C} {x : V₁ ⟶ V₆} {p : V₁ ⟶ V₂} {q : V₂ ⟶ V₃} {r : V₃ ⟶ V₄}
+      (e : V₅ ≅ V₄) (e' : V₆ ≅ V₅) (hx : x = p ≫ q ≫ r ≫ e.inv ≫ e'.inv) :
+      x ≫ e'.hom ≫ e.hom = p ≫ q ≫ r := by
+    simp [hx]
+  rw [twoSidedTensorAction_actionAssocIso, twoSidedTensorAction_actionHomRight,
+    twoSidedTensorAction_actionHomLeft, actionObjPairIso_hom_eq_tensorEmbeddingIso,
+    actionObjPairIso_hom_eq_tensorEmbeddingIso, actionObjPairIso_hom_eq_tensorEmbeddingIso]
+  -- In `h` the objects are written with the tensor product and the action of `LinearTensor`, which
+  -- reduce to those of the statement on pairs (`LinearTensor.tensorObj_def`,
+  -- `twoSidedLinearTensorAction_actionObj`).
+  exact cancel (((tensorEmbeddingIso k C).app ⟨X, Y⟩).app (X' ⊗ Z ⊗ unmop Y'))
+    (((twoSidedTensorFunctor k C).obj (X ⊠[k] Y)).mapIso
+      (((tensorEmbeddingIso k C).app ⟨X', Y'⟩).app Z)) h
+
+end
+
+/-- The unitor of the two-sided action, on the tensor unit `𝟙_ C ⊠ 𝟙_ C` of `C ⊠ Cᴹᵒᵖ`, is a
+composite of unitors of `C`. -/
+@[reassoc]
+theorem actionUnitIso_hom_eq (Z : C) :
+    (λₗ[DeligneProduct k C Cᴹᵒᵖ] Z).hom =
+      (actionObjPairIso k (𝟙_ C) (mop (𝟙_ C)) Z).hom ≫ (λ_ (Z ⊗ 𝟙_ C)).hom ≫ (ρ_ Z).hom := by
+  rw [twoSidedTensorAction_actionUnitIso, actionObjPairIso_eq, Iso.app_hom, Iso.app_hom]
+  -- The two sides write the unit pair as `bifunctor` and as `Mat_.embedding`
+  -- (`bifunctor_obj_obj`).
+  exact twoSidedTensorUnitIso_hom_app k C Z
 
 end API
 

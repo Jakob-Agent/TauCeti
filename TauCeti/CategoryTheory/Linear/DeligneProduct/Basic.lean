@@ -51,7 +51,7 @@ morphisms between distinct members; this is the semisimplicity of the Deligne pr
 * `TauCeti.LinearTensor`: the `k`-linear tensor product of `C` and `D`, with its `Preadditive`
   and `Linear k` instances, the pure tensors `LinearTensor.tmul`, the composition rule
   `LinearTensor.tmul_comp_tmul` and the induction principle `LinearTensor.hom_induction_on`;
-* `TauCeti.LinearTensor.surjective_tmul_id`: if `X` has scalar endomorphisms, every morphism
+* `TauCeti.LinearTensor.surjective_id_tmul`: if `X` has scalar endomorphisms, every morphism
   `(X, Y) ⟶ (X, Y')` is of the form `𝟙 ⊗ g`;
 * `TauCeti.LinearTensor.bijective_algebraMap_mk`: a pair of objects with scalar endomorphisms has
   scalar endomorphisms;
@@ -68,7 +68,9 @@ morphisms between distinct members; this is the semisimplicity of the Deligne pr
 * `TauCeti.DeligneProduct.biproductIso`: `(⨁ f) ⊠ (⨁ g)` is the biproduct of the `f j ⊠ g j'`, with
   components `TauCeti.DeligneProduct.biproductIso_hom_π` and
   `TauCeti.DeligneProduct.ι_biproductIso_inv`;
-* `TauCeti.IsSplitSimpleFamily.deligneProduct`: products of split simple families.
+* `TauCeti.IsSplitSimpleFamily.deligneProduct`: products of split simple families;
+* `TauCeti.IsSplitSimpleFamily.exists_map_id_tmul_comp_ι`: every morphism `S i ⊠ Z ⟶ ⨁ l, S l ⊠ Y l`
+  is `𝟙 ⊠ h` into the `i`-th summand.
 
 ## References
 
@@ -275,7 +277,7 @@ instance {P Q : LinearTensor k C D} [Subsingleton (P.snd ⟶ Q.snd)] : Subsingle
 
 /-- If the endomorphisms of `X` are scalars, every morphism from `(X, Y)` to `(X, Y')` is a pure
 tensor `𝟙 ⊗ g`. -/
-theorem surjective_tmul_id {X : C} (hX : Function.Surjective (algebraMap k (End X))) (Y Y' : D) :
+theorem surjective_id_tmul {X : C} (hX : Function.Surjective (algebraMap k (End X))) (Y Y' : D) :
     Function.Surjective fun g : Y ⟶ Y' ↦ tmul (k := k) (𝟙 X) g := by
   intro t
   induction t using hom_induction_on with
@@ -751,6 +753,33 @@ theorem deligneProduct (hS : IsSplitSimpleFamily k S) (hT : IsSplitSimpleFamily 
         (LinearTensor.isoMk (ha i).some (hb i).some) ≪≫
           DeligneProduct.biproductIso (fun x ↦ S (a i x)) (fun y ↦ T (b i y))) ≪≫
       biproductBiproductIso _ _
+
+omit [HasFiniteBiproducts D] in
+/-- If `S` is a finite split simple family, every morphism from `S i ⊠ Z` to `⨁ l, S l ⊠ Y l` is
+`𝟙 ⊠ h` into the `i`-th summand. -/
+theorem exists_map_id_tmul_comp_ι [Finite ι] (hS : IsSplitSimpleFamily k S) (Y : ι → D) (i : ι)
+    (Z : D) (g : (Mat_.embedding (LinearTensor k C D)).obj ⟨S i, Z⟩ ⟶
+      ⨁ fun l ↦ (Mat_.embedding (LinearTensor k C D)).obj ⟨S l, Y l⟩) :
+    ∃ h : Z ⟶ Y i, (Mat_.embedding _).map (LinearTensor.tmul (𝟙 (S i)) h) ≫
+      biproduct.ι (fun l ↦ (Mat_.embedding (LinearTensor k C D)).obj ⟨S l, Y l⟩) i = g := by
+  classical
+  have := Fintype.ofFinite ι
+  -- There are no morphisms to the other summands.
+  have hg : g = (g ≫ biproduct.π _ i) ≫
+      biproduct.ι (fun l ↦ (Mat_.embedding (LinearTensor k C D)).obj ⟨S l, Y l⟩) i := by
+    refine biproduct.hom_ext _ _ fun l ↦ ?_
+    by_cases hl : i = l
+    · subst hl
+      simp
+    · have : Subsingleton (S i ⟶ S l) := hS.homOrthogonal hl
+      have : Subsingleton ((⟨S i, Z⟩ : LinearTensor k C D) ⟶ ⟨S l, Y l⟩) := inferInstance
+      have := ((Mat_.embedding (LinearTensor k C D)).map_surjective (X := ⟨S i, Z⟩)
+        (Y := ⟨S l, Y l⟩)).subsingleton
+      exact Subsingleton.elim _ _
+  -- The first tensor factor of a morphism to `S i ⊠ Y i` is a scalar.
+  obtain ⟨t, ht⟩ := (Mat_.embedding (LinearTensor k C D)).map_surjective (g ≫ biproduct.π _ i)
+  obtain ⟨h, rfl⟩ := LinearTensor.surjective_id_tmul (hS.bijective_algebraMap i).2 Z (Y i) t
+  exact ⟨h, by rw [ht, ← hg]⟩
 
 end IsSplitSimpleFamily
 

@@ -126,17 +126,20 @@ theorem eval_eq : eval k C = MonoidalLeftAction.internalHomEval (Adjunction.ofIs
 
 /-- Evaluation after the unit of the canonical algebra is the unitor of the action. -/
 @[reassoc (attr := simp)]
-theorem one_eval : η[canonicalAlgebra k C] ⊵ₗ 𝟙_ C ≫ eval k C = (λₗ (𝟙_ C)).hom :=
-  (congrArg (· ⊵ₗ 𝟙_ C ≫ eval k C) (MonoidalLeftAction.internalEndMonObj_one _)).trans
-    (MonoidalLeftAction.internalEndOne_eval _)
+theorem one_eval : η[canonicalAlgebra k C] ⊵ₗ 𝟙_ C ≫ eval k C = (λₗ (𝟙_ C)).hom := by
+  rw [eval_eq]
+  exact (congrArg (· ⊵ₗ 𝟙_ C ≫ MonoidalLeftAction.internalHomEval _ _)
+    (MonoidalLeftAction.internalEndMonObj_one _)).trans (MonoidalLeftAction.internalEndOne_eval _)
 
 /-- Evaluation after the multiplication of the canonical algebra is evaluating twice. -/
 @[reassoc (attr := simp)]
 theorem mul_eval : μ[canonicalAlgebra k C] ⊵ₗ 𝟙_ C ≫ eval k C =
     (αₗ (canonicalAlgebra k C) (canonicalAlgebra k C) (𝟙_ C)).hom ≫
-      canonicalAlgebra k C ⊴ₗ eval k C ≫ eval k C :=
-  (congrArg (· ⊵ₗ 𝟙_ C ≫ eval k C) (MonoidalLeftAction.internalEndMonObj_mul _)).trans
-    (MonoidalLeftAction.internalHomComp_eval _ _ _)
+      canonicalAlgebra k C ⊴ₗ eval k C ≫ eval k C := by
+  rw [eval_eq]
+  exact (congrArg (· ⊵ₗ 𝟙_ C ≫ MonoidalLeftAction.internalHomEval _ _)
+    (MonoidalLeftAction.internalEndMonObj_mul _)).trans
+      (MonoidalLeftAction.internalHomComp_eval _ _ _)
 
 /-- **The universal property of the canonical algebra**: morphisms from `M` to the canonical algebra
 are the morphisms `M ⊙ 𝟙_ C ⟶ 𝟙_ C`. -/
@@ -197,6 +200,16 @@ theorem pairHomEquiv_apply {X : C} {Y : Cᴹᵒᵖ}
       f ⊵ₗ 𝟙_ C ≫ eval k C := by
   simp [pairHomEquiv, homEquiv_apply, Linear.homCongr_apply]
 
+/-- The defining property of the morphism `X ⊠ Y ⟶ A` corresponding to `g : X ⊗ Y ⟶ 𝟙_ C`. -/
+@[reassoc (attr := simp)]
+theorem pairHomEquiv_symm_eval {X : C} {Y : Cᴹᵒᵖ} (g : X ⊗ unmop Y ⟶ 𝟙_ C) :
+    (pairHomEquiv k X Y).symm g ⊵ₗ 𝟙_ C ≫ eval k C =
+      (actionObjPairIso k X Y (𝟙_ C)).hom ≫ X ◁ (λ_ (unmop Y)).hom ≫ g := by
+  have h := pairHomEquiv_apply ((pairHomEquiv k X Y).symm g)
+  rw [LinearEquiv.apply_symm_apply] at h
+  conv_rhs => rw [h]
+  simp
+
 /-- The bijection `pairHomEquiv` is natural in both components of the pair. -/
 theorem pairHomEquiv_comp {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y')
     (h : X' ⊠[k] Y' ⟶ canonicalAlgebra k C) :
@@ -225,9 +238,8 @@ theorem pairHomEquiv_ofLeftDual (X : C) [HasLeftDual X] :
 @[reassoc (attr := simp)]
 theorem ofLeftDual_eval (X : C) [HasLeftDual X] :
     ofLeftDual k X ⊵ₗ 𝟙_ C ≫ eval k C =
-      (actionObjPairIso k X (mop (ᘁX : C)) (𝟙_ C)).hom ≫ X ◁ (λ_ (ᘁX : C)).hom ≫ ε_ (ᘁX : C) X := by
-  rw [← pairHomEquiv_ofLeftDual (k := k), pairHomEquiv_apply]
-  simp
+      (actionObjPairIso k X (mop (ᘁX : C)) (𝟙_ C)).hom ≫ X ◁ (λ_ (ᘁX : C)).hom ≫ ε_ (ᘁX : C) X :=
+  pairHomEquiv_symm_eval _
 
 /-- The morphisms `X ⊠ ᘁX ⟶ A` are dinatural in `X`. -/
 @[reassoc]
@@ -242,33 +254,6 @@ theorem map_tmul_ofLeftDual {X X' : C} [HasLeftDual X] [HasLeftDual X'] (f : X �
 section Decomposition
 
 variable {ι : Type*} [Finite ι] {S : ι → C}
-
-omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C]
-  [(MonoidalLeftAction.actionRight (DeligneProduct k C Cᴹᵒᵖ) (𝟙_ C)).IsLeftAdjoint] in
-/-- Every morphism from `S i ⊠ Z` to `⨁ l, S l ⊠ Y l` is `𝟙 ⊠ h` into the `i`-th summand. -/
-private theorem exists_map_tmul_comp_ι (hS : IsSplitSimpleFamily k S) (Y : ι → Cᴹᵒᵖ) (i : ι)
-    (Z : Cᴹᵒᵖ) (g : S i ⊠[k] Z ⟶ ⨁ fun l ↦ S l ⊠[k] Y l) :
-    ∃ h : Z ⟶ Y i, (Mat_.embedding _).map (LinearTensor.tmul (𝟙 (S i)) h) ≫
-      biproduct.ι (fun l ↦ S l ⊠[k] Y l) i = g := by
-  classical
-  have := Fintype.ofFinite ι
-  -- There are no morphisms to the other summands.
-  have hg : g = (g ≫ biproduct.π (fun l ↦ S l ⊠[k] Y l) i) ≫
-      biproduct.ι (fun l ↦ S l ⊠[k] Y l) i := by
-    refine biproduct.hom_ext _ _ fun l ↦ ?_
-    by_cases hl : i = l
-    · subst hl
-      simp
-    · have : Subsingleton (S i ⟶ S l) := hS.homOrthogonal hl
-      have : Subsingleton ((⟨S i, Z⟩ : LinearTensor k C Cᴹᵒᵖ) ⟶ ⟨S l, Y l⟩) := inferInstance
-      have := ((Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).map_surjective (X := ⟨S i, Z⟩)
-        (Y := ⟨S l, Y l⟩)).subsingleton
-      exact Subsingleton.elim _ _
-  -- The first tensor factor of a morphism to `S i ⊠ Y i` is a scalar.
-  obtain ⟨t, ht⟩ := (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).map_surjective
-    (g ≫ biproduct.π (fun l ↦ S l ⊠[k] Y l) i)
-  obtain ⟨h, rfl⟩ := LinearTensor.surjective_tmul_id (hS.bijective_algebraMap i).2 Z (Y i) t
-  exact ⟨h, by rw [ht, ← hg]⟩
 
 variable [∀ i, HasLeftDual (S i)]
 
@@ -292,7 +277,7 @@ private theorem isIso_desc_ofLeftDual (hS : IsSplitSimpleFamily k S) :
     ext h
     simp [hφψ, tensorLeftHomEquiv, unitors_equal]
   have hψ : Function.Surjective ψ := fun g ↦ by
-    obtain ⟨h, hh⟩ := exists_map_tmul_comp_ι hS (fun l ↦ mop (ᘁ(S l) : C)) i (mop (S j)) g
+    obtain ⟨h, hh⟩ := hS.exists_map_id_tmul_comp_ι (fun l ↦ mop (ᘁ(S l) : C)) i (mop (S j)) g
     exact ⟨h.unmop, hh⟩
   have hφ : Function.Bijective φ := by
     refine ⟨fun g g' h ↦ ?_, hbij.2.of_comp⟩
