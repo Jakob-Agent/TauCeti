@@ -336,6 +336,7 @@ theorem homogeneousFunctionsToSerreWeight_ne_zero {n : ℕ} (hn : 0 < n) (hnℓ 
 /-- **The two maps compose to zero**: for `n < ℓ`, the values of a form of degree `n` pair to zero
 with the `(ℓ - 1 - n)`-th powers of linear forms, since the values on `𝔽_ℓ²` of a polynomial of
 degree `ℓ - 1` sum to zero. -/
+@[simp]
 theorem homogeneousFunctionsToSerreWeight_serreWeightToHomogeneousFunctions {n : ℕ} (hnℓ : n < ℓ)
     {m : ℤ} (P : homogeneousSubmodule (Fin 2) k n) :
     homogeneousFunctionsToSerreWeight ℓ k n m
@@ -358,12 +359,12 @@ theorem homogeneousFunctionsToSerreWeight_serreWeightToHomogeneousFunctions {n :
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   have h1 : eval (φ ∘ y) (aeval ![-X 1, X 0] (P : MvPolynomial (Fin 2) k)) =
       C (eval (ZMod.castHom dvd_rfl k ∘ ![-y 1, y 0]) (P : MvPolynomial (Fin 2) k)) := by
-    induction (P : MvPolynomial (Fin 2) k) using MvPolynomial.induction_on with
-    | C a => simp [algebraMap_eq, MvPolynomial.algebraMap_apply]
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | mul_X p i hp =>
-      rw [map_mul, map_mul, map_mul, map_mul, hp]
-      congr 1
+    rw [map_aeval, eval₂_comp, coe_eval₂Hom]
+    congr 1
+    · ext a : 1
+      rw [RingHom.comp_apply, MvPolynomial.algebraMap_apply, algebraMap_eq]
+      exact eval_C _
+    · ext1 i
       fin_cases i <;> simp [φ]
   rw [coe_serreWeightToHomogeneousFunctions_apply, map_mul, h1, smul_eq_C_mul, map_pow]
   simp [φ, mul_comm]

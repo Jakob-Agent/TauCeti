@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Classification
 import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.PrincipalSeries
@@ -104,8 +105,8 @@ private theorem exists_family_of_eigenvector {m₁ m₂ : ℤ} {v : V}
   have hinv (g : GL (Fin 2) ℤ_[ℓ]) (y : Fin 2 → ZMod ℓ) :
       (GeneralLinearGroup.map PadicInt.toZMod g⁻¹ : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ
       ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y) = y := by
-    rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one,
-      one_mulVec]
+    simpa only [map_inv] using
+      GeneralLinearGroup.inv_mulVec_mulVec (GeneralLinearGroup.map PadicInt.toZMod g) y
   have hd0 (g) : d g ^ m₂ ≠ 0 :=
     zpow_ne_zero _ ((map_ne_zero _).mpr
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g)).ne_zero)
