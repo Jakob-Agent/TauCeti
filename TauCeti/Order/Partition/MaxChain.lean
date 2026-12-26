@@ -31,8 +31,6 @@ elements of `s`. The empty set has a single partition, like a point.
 * `OrderIso.nonempty_orderIso_Ici_of_ncard_eq`: in a poset whose maximal chains have `n` elements,
   if the elements above a minimal element form the partition lattice of a finite set, then they form
   that of `Fin n`.
-* `Finpartition.subsingleton_of_card_le_one`: a finite set with at most one element has a single
-  partition, so the empty set and a point have isomorphic partition lattices.
 
 ## References
 
@@ -49,11 +47,6 @@ public section
 open Finset
 
 variable {α β : Type*} [DecidableEq α] [DecidableEq β] {s : Finset α} {t : Finset β}
-
-/-- A finite set with at most one element has a single partition. -/
-theorem Finpartition.subsingleton_of_card_le_one (hs : #s ≤ 1) : Subsingleton (Finpartition s) :=
-  subsingleton_of_forall_eq ⊥ fun P => Finpartition.eq_bot_iff_forall_card_eq_one.2 fun _ hB =>
-    ((card_le_card (P.le hB)).trans hs).antisymm (card_pos.2 (P.nonempty_of_mem_parts hB))
 
 /-- Every maximal chain of partitions of a nonempty finite set `s` has `#s` elements. -/
 theorem IsMaxChain.ncard_eq_card_of_finpartition (hs : s.Nonempty) {C : Set (Finpartition s)}
