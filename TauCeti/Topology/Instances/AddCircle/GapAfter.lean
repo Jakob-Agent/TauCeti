@@ -27,6 +27,8 @@ disjoint and cover exactly the complement of `S`.
 
 ## Main statements
 
+* `AddCircle.le_gapAfter_iff`: for a nonempty `S`, the lower bounds of `gapAfter S x` are the lower
+  bounds of the positive times at which `S` is reached from `x`.
 * `AddCircle.isLeast_gapAfter`: for a finite nonempty `S`, the infimum is attained.
 * `AddCircle.gapAfter_image_add_left`: gaps are invariant under rotations of the circle.
 * `AddCircle.pairwiseDisjoint_image_Ioo_gapAfter`, `AddCircle.iUnion_image_Ioo_gapAfter`: the arcs
@@ -93,6 +95,21 @@ theorem pairwiseDisjoint_image_Ioo_gapAfter (S : Set (AddCircle p)) :
 
 variable [hp : Fact (0 < p)]
 
+/-- Every point `y` of the circle is reached from `x` at a positive time within one turn. -/
+private theorem exists_mem_Ioc_add_coe_eq (x y : AddCircle p) :
+    ∃ t ∈ Ioc 0 p, x + (t : AddCircle p) = y := by
+  obtain ⟨t, ht, hty⟩ := eq_coe_Ioc (y - x)
+  exact ⟨t, ht, by rw [hty, add_sub_cancel]⟩
+
+/-- For a nonempty `S`, a real number is at most the gap after `x` exactly when it is at most every
+positive time at which `S` is reached from `x`. -/
+theorem le_gapAfter_iff (hne : S.Nonempty) {r : ℝ} :
+    r ≤ gapAfter S x ↔ ∀ t : ℝ, 0 < t → x + (t : AddCircle p) ∈ S → r ≤ t := by
+  obtain ⟨y, hy⟩ := hne
+  obtain ⟨t₀, ht₀, rfl⟩ := exists_mem_Ioc_add_coe_eq x y
+  exact ⟨fun h t ht hmem ↦ h.trans (gapAfter_le ht hmem),
+    fun h ↦ le_csInf ⟨t₀, ht₀.1, hy⟩ fun t ht ↦ h t ht.1 ht.2⟩
+
 /-- For a finite nonempty `S`, the next point of `S` after `x` exists: the infimum defining
 `gapAfter S x` is attained. -/
 theorem isLeast_gapAfter (hS : S.Finite) (hne : S.Nonempty) (x : AddCircle p) :
@@ -107,8 +124,8 @@ theorem isLeast_gapAfter (hS : S.Finite) (hne : S.Nonempty) (x : AddCircle p) :
     · exact (coe_eq_coe_iff_of_mem_Ioc (a := 0) (by simpa using hs.2) (by simpa using ht.2)).1
         (add_left_cancel hst)
   obtain ⟨y, hy⟩ := hne
-  obtain ⟨t₀, ht₀, hty⟩ := eq_coe_Ioc (y - x)
-  have hmem : t₀ ∈ A ∩ Ioc 0 p := ⟨⟨ht₀.1, by rwa [hty, add_sub_cancel]⟩, ht₀⟩
+  obtain ⟨t₀, ht₀, rfl⟩ := exists_mem_Ioc_add_coe_eq x y
+  have hmem : t₀ ∈ A ∩ Ioc 0 p := ⟨⟨ht₀.1, hy⟩, ht₀⟩
   obtain ⟨m, hm, hmin⟩ := hfin.exists_minimal ⟨t₀, hmem⟩
   have hleast : IsLeast A m := by
     refine ⟨hm.1, fun t ht ↦ ?_⟩
@@ -129,8 +146,8 @@ theorem add_coe_gapAfter_mem (hS : S.Finite) (hne : S.Nonempty) (x : AddCircle p
 theorem gapAfter_le_period (S : Set (AddCircle p)) (x : AddCircle p) : gapAfter S x ≤ p := by
   rcases S.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
   · simpa using hp.out.le
-  obtain ⟨t, ht, hty⟩ := eq_coe_Ioc (y - x)
-  exact (gapAfter_le ht.1 (by rwa [hty, add_sub_cancel])).trans ht.2
+  obtain ⟨t, ht, rfl⟩ := exists_mem_Ioc_add_coe_eq x y
+  exact (gapAfter_le ht.1 hy).trans ht.2
 
 /-- When `x` is the only point of `S`, the next point of `S` after `x` is `x` itself, a full turn
 later. -/

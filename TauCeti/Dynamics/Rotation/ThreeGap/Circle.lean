@@ -13,18 +13,21 @@ public import TauCeti.Topology.Instances.AddCircle.GapAfter
 # The three-gap theorem on the circle
 
 `TauCeti.Rotation.gaps α N` is defined through real numbers: it lists the differences of
-consecutive fractional parts `Int.fract (n * α)`, `n < N`, in `[0, 1)`, with the difference from
-the largest one to `1` added by hand. This file identifies it with the picture it stands for. On the
-circle `ℝ / ℤ`, the first `N` points `x, x + α, …, x + (N - 1) α` of an orbit of the rotation by `α`
-form a finite set `O`, and `gaps α N` is the multiset of the distances `AddCircle.gapAfter O y`, in
-the positive direction, from each `y ∈ O` to the next point of `O`. No gap is exceptional on the
-circle: the last difference is the distance from the largest fractional part round to `0`. The
-starting point `x` is arbitrary, since rotations preserve distances.
+consecutive fractional parts `Int.fract (n * α)`, `n < N`, in `[0, 1)`, and for `N > 0` also the
+difference from the largest one to `1`, added by hand. This file identifies it with the picture it
+stands for. On the circle `ℝ / ℤ`, the first `N` points `x, x + α, …, x + (N - 1) α` of an orbit of
+the rotation by `α` form a finite set `O`, and `gaps α N` is the multiset of the distances
+`AddCircle.gapAfter O y`, in the positive direction, from each `y ∈ O` to the next point of `O`. No
+gap is exceptional on the circle: for `N > 0`, the last difference is the distance from the largest
+fractional part round to `0`. The starting point `x` is arbitrary, since rotations preserve
+distances.
 
-The open arcs between consecutive points of `O` partition its complement
-(`AddCircle.iUnion_image_Ioo_gapAfter`, `AddCircle.pairwiseDisjoint_image_Ioo_gapAfter`), and
-`gaps α N` is also the multiset of their volumes. So the three-gap theorem says that the first `N`
-points of any orbit of any rotation cut the circle into arcs of at most three lengths.
+For `N > 0`, the open arcs between consecutive points of `O` partition its complement
+(`AddCircle.iUnion_image_Ioo_gapAfter`, `AddCircle.pairwiseDisjoint_image_Ioo_gapAfter`). For every
+`N`, `gaps α N` is also the multiset of the volumes of these arcs; for `N = 0` there are no points
+and no arcs, and both this multiset and the multiset of distances are empty, as is `gaps α 0`. So
+the three-gap theorem says that the first `N` points of any orbit of any rotation cut the circle
+into arcs of at most three lengths.
 
 ## Main statements
 
@@ -134,13 +137,7 @@ theorem map_volume_arc_orbit (x : UnitAddCircle) (α : ℝ) (N : ℕ) :
       ((fun t : ℝ ↦ y + (t : UnitAddCircle)) '' Set.Ioo 0
         (gapAfter ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)) y))) = gaps α N := by
   rw [← map_gapAfter_orbit x]
-  refine Multiset.map_congr rfl fun y _ ↦ ?_
-  set g := gapAfter ((range N).image fun n : ℕ ↦ x + n • (α : UnitAddCircle)) y
-  have hsub : Set.Ioo 0 g ⊆ Set.Ioc 0 (0 + 1) := fun t ht ↦
-    ⟨ht.1, by simpa using ht.2.le.trans (gapAfter_le_period _ y)⟩
-  rw [← Set.image_image (y + ·) ((↑) : ℝ → UnitAddCircle), Set.image_add_left, measureReal_def,
-    measure_preimage_add, volume_image_coe measurableSet_Ioo hsub, Real.volume_Ioo, sub_zero,
-    ENNReal.toReal_ofReal (gapAfter_nonneg _ y)]
+  exact Multiset.map_congr rfl fun y _ ↦ volume_real_image_Ioo_gapAfter _ y
 
 /-- **The three-gap theorem on the circle.** Let `O` be the set of the first `N` points of the
 orbit of a point `x` of the circle `ℝ / ℤ` under the rotation by a point `a`. The distances from

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
+public import TauCeti.Topology.Instances.AddCircle.GapAfter
 
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
@@ -33,6 +34,8 @@ circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[
 
 The covering map also preserves the volume of each measurable set that lies in one period
 (`AddCircle.volume_image_coe`), so an arc of the circle has the length of the interval it lifts to.
+In particular the open arc from a point `x` to the next point of a set `S` has volume
+`AddCircle.gapAfter S x` (`AddCircle.volume_real_image_Ioo_gapAfter`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -121,6 +124,16 @@ theorem volume_image_coe {a : ℝ} {s : Set ℝ} (hs : MeasurableSet s) (hsub : 
   rw [add_projection_respects_measure T a
     (hs.image_of_measurable_injOn AddCircle.measurable_mk' (hinj.mono hsub)),
     hinj.preimage_image_inter hsub]
+
+/-- The open arc from a point `x` of the circle to the next point of `S`, in the positive direction,
+has volume `gapAfter S x`. For empty `S` both sides are `0`. -/
+theorem volume_real_image_Ioo_gapAfter (S : Set (AddCircle T)) (x : AddCircle T) :
+    volume.real ((fun t : ℝ ↦ x + (t : AddCircle T)) '' Ioo 0 (gapAfter S x)) = gapAfter S x := by
+  have hsub : Ioo 0 (gapAfter S x) ⊆ Ioc 0 (0 + T) := fun t ht ↦
+    ⟨ht.1, by simpa using ht.2.le.trans (gapAfter_le_period S x)⟩
+  rw [← image_image (x + ·) ((↑) : ℝ → AddCircle T), image_add_left, measureReal_def,
+    measure_preimage_add, volume_image_coe measurableSet_Ioo hsub, Real.volume_Ioo, sub_zero,
+    ENNReal.toReal_ofReal (gapAfter_nonneg S x)]
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
