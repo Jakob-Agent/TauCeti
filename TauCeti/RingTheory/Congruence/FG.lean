@@ -60,6 +60,7 @@ theorem fg_ringConGen_pair (x y : R) : (ringConGen fun a b ↦ a = x ∧ b = y).
   fg_ringConGen <| (Set.finite_singleton (x, y)).subset fun _ h ↦ Prod.ext h.1 h.2
 
 /-- Equality is a finitely generated congruence. -/
+@[simp]
 theorem fg_bot : (⊥ : RingCon R).FG :=
   ⟨∅, le_bot_iff.mp (ringConGen_le.mpr (by simp [Pi.le_def]))⟩
 
@@ -80,6 +81,7 @@ section NonAssocSemiring
 variable {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S] [NonAssocSemiring T]
 
 /-- The congruence relating all elements is finitely generated. -/
+@[simp]
 theorem fg_top : (⊤ : RingCon R).FG := by
   convert fg_ringConGen_pair (1 : R) 0
   refine (eq_top_iff.mpr fun a b _ ↦ ?_).symm

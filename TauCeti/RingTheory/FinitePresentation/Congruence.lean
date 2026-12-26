@@ -76,6 +76,14 @@ class Algebra.CongrFinitePresentation (R A : Type*) [CommSemiring R] [CommSemiri
 
 namespace Algebra
 
+/-- An algebra is congruence-finitely presented exactly when it admits a surjection from a
+polynomial algebra in finitely many variables with a finitely generated kernel congruence. -/
+theorem congrFinitePresentation_def {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] : CongrFinitePresentation R A ↔
+      ∃ (n : ℕ) (f : MvPolynomial (Fin n) R →ₐ[R] A),
+        Surjective f ∧ (RingCon.ker f.toRingHom).FG :=
+  ⟨fun h ↦ h.out, fun h ↦ ⟨h⟩⟩
+
 namespace CongrFinitePresentation
 
 section

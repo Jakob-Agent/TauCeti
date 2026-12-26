@@ -22,13 +22,13 @@ For a commutative semiring `R`, the finitely presentable objects of the category
 `R`-algebras are the quotients of polynomial algebras in finitely many variables by finitely
 generated congruences: `Algebra.congrFinitePresentation_iff_isFinitelyPresentable`.
 
-That such algebras are finitely presentable is Mathlib's
-`CommRingCat.isFinitelyPresentable_under`, whose proof is followed here with congruences in place
-of ideals. Conversely, every algebra `A` is the filtered colimit of its finitely generated
-subalgebras, and every quotient `P ⧸ c` is the filtered colimit of the quotients of `P` by the
-finitely generated congruences below `c`. If `A` is finitely presentable, then its identity factors
-through a stage of each colimit, so `A` is of finite type and a retract of a congruence-finitely
-presented algebra.
+That such algebras are finitely presentable generalizes Mathlib's
+`CommRingCat.isFinitelyPresentable_under` from commutative rings to commutative semirings; its proof
+is followed here with congruences in place of ideals. Conversely, every algebra `A` is the filtered
+colimit of its finitely generated subalgebras, and every quotient `P ⧸ c` is the filtered colimit of
+the quotients of `P` by the finitely generated congruences below `c`. If `A` is finitely
+presentable, then its identity factors through a stage of each colimit, so `A` is of finite type and
+a retract of a congruence-finitely presented algebra.
 
 ## Main results
 

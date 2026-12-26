@@ -30,20 +30,16 @@ congruence of `f` on the coefficients. -/
 theorem ringConKer_map {σ : Type*} (f : R →+* S) :
     RingCon.ker (map f : MvPolynomial σ R →+* MvPolynomial σ S) =
       (RingCon.ker f).mapGen (C : R →+* MvPolynomial σ R) := by
-  classical
   refine le_antisymm (fun p q h ↦ ?_) ((RingCon.mapGen_le_iff_le_comap C).mpr fun a b h ↦ ?_)
-  · have hs (p : MvPolynomial σ R) (s : Finset (σ →₀ ℕ)) (hs : p.support ⊆ s) :
-        p = ∑ m ∈ s, C (p.coeff m) * monomial m 1 := by
-      simp only [C_mul_monomial, mul_one]
-      exact p.as_sum.trans (Finset.sum_subset hs fun m _ hm ↦ by simp [notMem_support_iff.mp hm])
-    have key : (RingCon.ker f).mapGen (C : R →+* MvPolynomial σ R)
-        (∑ m ∈ p.support ∪ q.support, C (p.coeff m) * monomial m 1)
-        (∑ m ∈ p.support ∪ q.support, C (q.coeff m) * monomial m 1) :=
-      RingCon.finsetSum _ _ fun m _ ↦ RingCon.mul _
-        (RingCon.mapGen_apply_apply_of_rel (C : R →+* MvPolynomial σ R)
-          (by simpa [coeff_map] using congrArg (fun r ↦ r.coeff m) ((RingCon.ker_apply _).mp h)))
-        (RingCon.refl _ _)
-    rwa [← hs p _ Finset.subset_union_left, ← hs q _ Finset.subset_union_right] at key
+  · rw [← AddMonoidAlgebra.sum_coeff_single p, ← AddMonoidAlgebra.sum_coeff_single q]
+    refine RingCon.finsuppSum _ _ _ (fun m ↦ ?_) (fun m ↦ ?_) fun m ↦ ?_
+    · simpa using RingCon.refl _ _
+    · simpa using RingCon.refl _ _
+    · have hm : RingCon.ker f (p.coeff m) (q.coeff m) := by
+        simpa [coeff_map] using congrArg (fun r ↦ r.coeff m) ((RingCon.ker_apply _).mp h)
+      simpa [single_eq_monomial, C_mul_monomial] using
+        RingCon.mul _ (RingCon.mapGen_apply_apply_of_rel (C : R →+* MvPolynomial σ R) hm)
+          (RingCon.refl _ (monomial m 1))
   · have h : f a = f b := h
     simp [h]
 
